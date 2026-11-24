@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, EmailStr
 
-from app.db.models.user import UserRole
+from app.db.models.enums import UserRole
 
 
 class UserRead(BaseModel):

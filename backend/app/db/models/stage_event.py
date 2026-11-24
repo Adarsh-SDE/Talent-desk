@@ -4,7 +4,7 @@ from sqlalchemy import DateTime, Enum, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.db.models.candidate import CandidateStage
+from app.db.models.enums import CandidateStage
 
 
 class StageEvent(Base):

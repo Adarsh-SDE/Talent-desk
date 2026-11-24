@@ -1,19 +1,9 @@
 from datetime import datetime
-from enum import StrEnum
-
 from sqlalchemy import DateTime, Enum, ForeignKey, Integer, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-
-
-class CandidateStage(StrEnum):
-    APPLIED = "Applied"
-    SCREENED = "Screened"
-    INTERVIEWED = "Interviewed"
-    SELECTED = "Selected"
-    JOINED = "Joined"
-    REJECTED = "Rejected"
+from app.db.models.enums import CandidateStage
 
 
 class Candidate(Base):

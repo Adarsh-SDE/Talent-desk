@@ -1,14 +1,8 @@
-from enum import StrEnum
-
 from sqlalchemy import Enum, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-
-
-class UserRole(StrEnum):
-    RECRUITER = "recruiter"
-    VIEWER = "viewer"
+from app.db.models.enums import UserRole
 
 
 class User(Base):

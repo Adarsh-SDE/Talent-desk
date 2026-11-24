@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: talentdesk
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ./docker/db/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U talentdesk -d talentdesk"]
       interval: 5s

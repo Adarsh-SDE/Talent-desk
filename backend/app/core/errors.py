@@ -46,6 +46,8 @@ async def http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONRes
         headers["WWW-Authenticate"] = "Bearer"
     elif exc.status_code == 403:
         code = "forbidden"
+    if isinstance(exc.detail, dict) and isinstance(exc.detail.get("error"), dict):
+        return JSONResponse(status_code=exc.status_code, content=exc.detail, headers=headers)
     return JSONResponse(
         status_code=exc.status_code,
         content=error_body(code, str(exc.detail)),

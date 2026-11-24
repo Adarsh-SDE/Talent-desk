@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://talentdesk:talentdesk@localhost:5432/talentdesk"
-    tools_database_url: str = "postgresql+psycopg://talentdesk_ro:readonly@localhost:5432/talentdesk"
+    tools_database_url: str = "postgresql+psycopg://talentdesk_ro:ro_password@localhost:5432/talentdesk"
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = "development-only-change-me"
     jwt_expire_minutes: int = 60

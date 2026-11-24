@@ -1,17 +1,9 @@
 from datetime import datetime
-from enum import StrEnum
-
 from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-
-
-class DocumentStatus(StrEnum):
-    PENDING = "pending"
-    PROCESSING = "processing"
-    READY = "ready"
-    FAILED = "failed"
+from app.db.models.enums import DocumentStatus
 
 
 class Document(Base):
