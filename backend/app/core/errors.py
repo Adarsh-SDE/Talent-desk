@@ -8,14 +8,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class AppError(Exception):
-    """Domain error rendered as the shared {error: {...}} response shape."""
+    """Domain error rendered with the shared {error: {...}} shape."""
 
     def __init__(
-        self,
-        status_code: int,
-        code: str,
-        message: str,
-        details: Any | None = None,
+        self, status_code: int, code: str, message: str, details: Any | None = None
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
@@ -39,18 +35,19 @@ async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
 
 
 async def http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-    code = "not_found" if exc.status_code == 404 else "http_error"
+    code_by_status = {
+        401: "unauthorized",
+        403: "forbidden",
+        404: "not_found",
+        409: "conflict",
+        422: "validation_error",
+    }
     headers = dict(exc.headers or {})
     if exc.status_code == 401:
-        code = "unauthorized"
         headers["WWW-Authenticate"] = "Bearer"
-    elif exc.status_code == 403:
-        code = "forbidden"
-    if isinstance(exc.detail, dict) and isinstance(exc.detail.get("error"), dict):
-        return JSONResponse(status_code=exc.status_code, content=exc.detail, headers=headers)
     return JSONResponse(
         status_code=exc.status_code,
-        content=error_body(code, str(exc.detail)),
+        content=error_body(code_by_status.get(exc.status_code, "http_error"), str(exc.detail)),
         headers=headers,
     )
 

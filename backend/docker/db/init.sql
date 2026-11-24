@@ -1,5 +1,5 @@
 -- Runs once on an empty PostgreSQL data directory.
--- Extensions are also installed in template1 so test databases inherit them.
+-- Extensions are also installed in template1 so freshly created test DBs inherit them.
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
@@ -9,7 +9,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 \connect talentdesk
 
--- SELECT-only role used by the chat tools (TOOLS_DATABASE_URL).
+-- SELECT-only role used by chat tools via TOOLS_DATABASE_URL.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'talentdesk_ro') THEN
