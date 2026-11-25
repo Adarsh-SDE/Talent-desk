@@ -20,6 +20,7 @@ os.environ.setdefault(
     "TOOLS_DATABASE_URL", "postgresql+psycopg://talentdesk_ro:ro_password@localhost:5432/talentdesk"
 )
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
+os.environ.setdefault("UPLOAD_DIR", "/tmp/talentdesk-test-uploads")
 os.environ["ALEMBIC_DATABASE_URL"] = TEST_DATABASE_URL
 
 from alembic import command  # noqa: E402

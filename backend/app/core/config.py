@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30.0, gt=0)
 
     embed_model: str = "BAAI/bge-small-en-v1.5"
+    embed_cache_dir: Path = Path("/opt/fastembed-cache")
     similarity_threshold: float = Field(default=0.25, ge=0.0, le=1.0)
 
     upload_dir: Path = Path("/app/uploads")

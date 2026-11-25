@@ -103,6 +103,7 @@ services:
       TOOLS_DATABASE_URL: postgresql+psycopg://talentdesk_ro:ro_password@db:5432/talentdesk
       REDIS_URL: redis://redis:6379/0
       TEST_DATABASE_URL: postgresql+psycopg://talentdesk:talentdesk@db:5432/talentdesk_test
+      UPLOAD_DIR: /tmp/talentdesk-test-uploads
     command: ["python", "-m", "pytest"]
     depends_on:
       migrate:
