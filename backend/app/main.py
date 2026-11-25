@@ -14,7 +14,7 @@ from app.core.errors import (
     validation_error_handler,
 )
 from app.core.logging import configure_logging
-from app.routes import auth, candidates, documents, health, jobs
+from app.routes import auth, candidates, chat, documents, health, jobs
 
 DESCRIPTION = """TalentDesk API for jobs, candidates, document RAG, and an AI assistant.
 
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
     application.include_router(jobs.router, prefix="/api")
     application.include_router(candidates.router, prefix="/api")
     application.include_router(documents.router, prefix="/api")
+    application.include_router(chat.router, prefix="/api")
     application.include_router(health.router, prefix="/api")
 
     application.add_exception_handler(AppError, app_error_handler)

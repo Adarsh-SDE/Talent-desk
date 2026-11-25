@@ -15,10 +15,12 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
     "postgresql+psycopg://talentdesk:talentdesk@localhost:5432/talentdesk_test",
 )
-os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
-os.environ.setdefault(
-    "TOOLS_DATABASE_URL", "postgresql+psycopg://talentdesk_ro:ro_password@localhost:5432/talentdesk"
+TEST_TOOLS_DATABASE_URL = os.environ.get(
+    "TEST_TOOLS_DATABASE_URL",
+    "postgresql+psycopg://talentdesk_ro:ro_password@localhost:5432/talentdesk_test",
 )
+os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
+os.environ["TOOLS_DATABASE_URL"] = TEST_TOOLS_DATABASE_URL
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("UPLOAD_DIR", "/tmp/talentdesk-test-uploads")
 os.environ["ALEMBIC_DATABASE_URL"] = TEST_DATABASE_URL
@@ -26,6 +28,7 @@ os.environ["ALEMBIC_DATABASE_URL"] = TEST_DATABASE_URL
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from app.core.security import create_access_token  # noqa: E402
+from app.db.grants import main as grant_tools_roles  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seed import RECRUITER_EMAIL, VIEWER_EMAIL  # noqa: E402
@@ -54,6 +57,7 @@ def database() -> Iterator[None]:
     config = Config(str(ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(ROOT / "alembic"))
     command.upgrade(config, "head")
+    grant_tools_roles()
     seed()
     yield
 

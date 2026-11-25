@@ -1,6 +1,7 @@
 from collections.abc import Iterator
+from contextlib import contextmanager
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
@@ -25,3 +26,15 @@ def get_db() -> Iterator[Session]:
 def get_tools_db() -> Iterator[Session]:
     with ToolsSessionLocal() as session:
         yield session
+
+
+@contextmanager
+def tools_session() -> Iterator[Session]:
+    """Open a transaction that cannot write, even if the login gains privileges."""
+
+    with ToolsSessionLocal() as session:
+        session.execute(text("SET TRANSACTION READ ONLY"))
+        try:
+            yield session
+        finally:
+            session.rollback()

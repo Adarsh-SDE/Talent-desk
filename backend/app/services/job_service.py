@@ -5,6 +5,7 @@ from app.core.errors import AppError
 from app.db.models import Job
 from app.db.models.enums import JobStatus
 from app.repositories import job_repo
+from app.repositories.job_repo import CountRow
 from app.schemas.common import Paginated
 from app.schemas.job import JobCreate, JobResponse, JobSummary, JobUpdate
 
@@ -26,27 +27,33 @@ def create_job(db: Session, payload: JobCreate) -> JobResponse:
     return JobResponse.model_validate(job)
 
 
+def summary_from_row(row: CountRow) -> JobSummary:
+    job, total, applied, screened, interviewed, selected_count, joined, rejected = row
+    return JobSummary.model_validate(job).model_copy(
+        update={
+            "applied": applied,
+            "screened": screened,
+            "interviewed": interviewed,
+            "selected": selected_count,
+            "joined": joined,
+            "rejected": rejected,
+            "total_candidates": total,
+        }
+    )
+
+
 def list_jobs(
     db: Session, status: JobStatus | None, page: int, page_size: int
 ) -> Paginated[JobSummary]:
     rows = job_repo.list_summaries(db, status)
     start = (page - 1) * page_size
     selected = rows[start : start + page_size]
-    items = [
-        JobSummary.model_validate(job).model_copy(
-            update={
-                "applied": applied,
-                "screened": screened,
-                "interviewed": interviewed,
-                "selected": selected_count,
-                "joined": joined,
-                "rejected": rejected,
-                "total_candidates": total,
-            }
-        )
-        for job, total, applied, screened, interviewed, selected_count, joined, rejected in selected
-    ]
-    return Paginated(items=items, total=len(rows), page=page, page_size=page_size)
+    return Paginated(
+        items=[summary_from_row(row) for row in selected],
+        total=len(rows),
+        page=page,
+        page_size=page_size,
+    )
 
 
 def get_job(db: Session, job_id: int) -> JobResponse:
