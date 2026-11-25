@@ -59,6 +59,15 @@ def database() -> Iterator[None]:
 
 @pytest.fixture
 def db() -> Iterator[Session]:
+    with SessionLocal() as reset_session:
+        reset_session.execute(
+            text(
+                "TRUNCATE TABLE chunks, documents, stage_events, candidates, jobs, users "
+                "RESTART IDENTITY CASCADE"
+            )
+        )
+        reset_session.commit()
+    seed()
     with SessionLocal() as session:
         yield session
         session.rollback()
