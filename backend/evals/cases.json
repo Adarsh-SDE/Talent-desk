@@ -1,0 +1,38 @@
+[
+  {
+    "name": "job_summary",
+    "prompt": "How many open jobs are there?",
+    "tool_calls": [
+      {"name": "get_job_summary", "arguments": {"status": "Open"}}
+    ],
+    "answer": "There are 2 open jobs.",
+    "answer_contains": "2 open jobs"
+  },
+  {
+    "name": "candidate_pipeline",
+    "prompt": "Which candidates are in the Applied stage?",
+    "tool_calls": [
+      {"name": "list_candidates", "arguments": {"stage": "Applied", "limit": 10}}
+    ],
+    "answer": "Applied candidates include Alice Chen, Ben Carter, and Nina Patel.",
+    "answer_contains": "Alice Chen"
+  },
+  {
+    "name": "stage_history",
+    "prompt": "Show the stage history for candidate 3.",
+    "tool_calls": [
+      {"name": "get_candidate_history", "arguments": {"candidate_id": 3}}
+    ],
+    "answer": "Candidate 3 moved from Applied to Screened.",
+    "answer_contains": "Applied to Screened"
+  },
+  {
+    "name": "document_grounding",
+    "prompt": "What does the remote work policy say?",
+    "tool_calls": [
+      {"name": "search_documents", "arguments": {"query": "remote work policy", "top_k": 5}}
+    ],
+    "answer": "The policy allows remote work two days per week.",
+    "answer_contains": "remote work two days"
+  }
+]
