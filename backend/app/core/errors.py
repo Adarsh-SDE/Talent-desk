@@ -53,7 +53,14 @@ async def http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONRes
 
 
 async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    details = [
+        {
+            "field": ".".join(str(part) for part in error.get("loc", ()) if part != "body"),
+            "message": str(error.get("msg", "Invalid value")),
+        }
+        for error in exc.errors()
+    ]
     return JSONResponse(
         status_code=422,
-        content=error_body("validation_error", "Invalid request", jsonable_encoder(exc.errors())),
+        content=error_body("validation_error", "Invalid request", jsonable_encoder(details)),
     )

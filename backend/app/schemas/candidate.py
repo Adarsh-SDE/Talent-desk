@@ -25,6 +25,7 @@ class CandidateUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=200)
+    email: EmailStr | None = None
     phone: str | None = Field(default=None, max_length=50)
     current_ctc: Decimal | None = Field(default=None, ge=0)
     expected_ctc: Decimal | None = Field(default=None, ge=0)
@@ -53,6 +54,11 @@ class CandidateMoveRequest(BaseModel):
     to_stage: CandidateStage = Field(examples=[CandidateStage.SCREENED.value])
 
 
+class ChangedBy(BaseModel):
+    id: int
+    email: EmailStr
+
+
 class StageEventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -60,8 +66,12 @@ class StageEventResponse(BaseModel):
     candidate_id: int
     from_stage: CandidateStage | None
     to_stage: CandidateStage
-    changed_by: int
+    changed_by: ChangedBy
     created_at: datetime
+
+
+class StageEventList(BaseModel):
+    items: list[StageEventResponse]
 
 
 class StageMoveResponse(BaseModel):

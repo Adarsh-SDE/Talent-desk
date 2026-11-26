@@ -42,3 +42,22 @@ class JobSummary(JobResponse):
     joined: int = 0
     rejected: int = 0
     total_candidates: int = 0
+
+
+class JobStageCounts(BaseModel):
+    applied: int = Field(alias="Applied", default=0)
+    screened: int = Field(alias="Screened", default=0)
+    interviewed: int = Field(alias="Interviewed", default=0)
+    selected: int = Field(alias="Selected", default=0)
+    joined: int = Field(alias="Joined", default=0)
+    rejected: int = Field(alias="Rejected", default=0)
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class JobSummaryItem(JobResponse):
+    stage_counts: JobStageCounts
+
+
+class JobSummaryList(BaseModel):
+    items: list[JobSummaryItem]

@@ -7,13 +7,21 @@ from app.db.models.enums import JobStatus
 from app.repositories import job_repo
 from app.repositories.job_repo import CountRow
 from app.schemas.common import Paginated
-from app.schemas.job import JobCreate, JobResponse, JobSummary, JobUpdate
+from app.schemas.job import (
+    JobCreate,
+    JobResponse,
+    JobStageCounts,
+    JobSummary,
+    JobSummaryItem,
+    JobSummaryList,
+    JobUpdate,
+)
 
 
 def _get_or_404(db: Session, job_id: int) -> Job:
     job = job_repo.get(db, job_id)
     if job is None:
-        raise AppError(404, "job_not_found", f"Job {job_id} does not exist")
+        raise AppError(404, "not_found", f"Job {job_id} does not exist")
     return job
 
 
@@ -54,6 +62,28 @@ def list_jobs(
         page=page,
         page_size=page_size,
     )
+
+
+def get_summary(
+    db: Session, status: JobStatus | None, search: str | None
+) -> JobSummaryList:
+    items: list[JobSummaryItem] = []
+    for row in job_repo.list_summaries(db, status, search):
+        job, _total, applied, screened, interviewed, selected, joined, rejected = row
+        items.append(
+            JobSummaryItem(
+                **JobResponse.model_validate(job).model_dump(),
+                stage_counts=JobStageCounts(
+                    Applied=applied,
+                    Screened=screened,
+                    Interviewed=interviewed,
+                    Selected=selected,
+                    Joined=joined,
+                    Rejected=rejected,
+                ),
+            )
+        )
+    return JobSummaryList(items=items)
 
 
 def get_job(db: Session, job_id: int) -> JobResponse:

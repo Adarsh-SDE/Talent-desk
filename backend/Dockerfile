@@ -17,6 +17,7 @@ FROM builder AS dev
 RUN python -c "import tomllib; d=tomllib.load(open('pyproject.toml','rb')); print('\n'.join(d['project']['optional-dependencies']['dev']))" > /tmp/devdeps.txt \
  && pip install --no-cache-dir --prefix=/install -r /tmp/devdeps.txt
 ENV PYTHONPATH=/app:/install/lib/python3.12/site-packages
+ENV PATH=/install/bin:$PATH
 WORKDIR /app
 COPY app ./app
 COPY tests ./tests

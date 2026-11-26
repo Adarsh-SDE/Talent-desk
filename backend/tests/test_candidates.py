@@ -1,8 +1,15 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 from app.db.models import Candidate, StageEvent, User
+from app.db.session import SessionLocal
+from app.repositories import candidate_repo
+from app.schemas.candidate import CandidateMoveRequest
 from app.seed import RECRUITER_EMAIL
+from app.services import candidate_service
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
@@ -58,7 +65,10 @@ def test_move_stage_appends_exactly_one_event(
     assert body["candidate"]["stage"] == "Screened"
     assert body["event"]["from_stage"] == "Applied"
     assert body["event"]["to_stage"] == "Screened"
-    assert body["event"]["changed_by"] == _recruiter_id(db)
+    assert body["event"]["changed_by"] == {
+        "id": _recruiter_id(db),
+        "email": RECRUITER_EMAIL,
+    }
 
     after = len(
         db.scalars(select(StageEvent).where(StageEvent.candidate_id == candidate.id)).all()
@@ -71,10 +81,78 @@ def test_move_stage_appends_exactly_one_event(
         headers=recruiter_headers,
     )
     assert repeated.status_code == 409
-    assert repeated.json()["error"]["code"] == "stage_unchanged"
+    assert repeated.json()["error"]["code"] == "invalid_stage_transition"
     assert len(
         db.scalars(select(StageEvent).where(StageEvent.candidate_id == candidate.id)).all()
     ) == after
+
+
+def test_move_stage_rolls_back_candidate_and_event_when_event_flush_fails(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    candidate = db.scalar(select(Candidate).where(Candidate.name == "Alice Chen"))
+    assert candidate is not None
+    candidate_id = candidate.id
+    before = db.scalar(
+        select(func.count(StageEvent.id)).where(StageEvent.candidate_id == candidate_id)
+    )
+    append = candidate_repo.append_stage_event
+
+    def append_then_fail(*args: object, **kwargs: object) -> StageEvent:
+        append(*args, **kwargs)  # type: ignore[arg-type]
+        raise RuntimeError("forced stage-event failure")
+
+    monkeypatch.setattr(candidate_repo, "append_stage_event", append_then_fail)
+    with pytest.raises(RuntimeError, match="forced stage-event failure"):
+        candidate_service.move_stage(
+            db, candidate_id, CandidateMoveRequest(to_stage="Screened"), _recruiter_id(db)
+        )
+    db.expire_all()
+    assert db.scalar(select(Candidate.stage).where(Candidate.id == candidate_id)) == "Applied"
+    assert db.scalar(
+        select(func.count(StageEvent.id)).where(StageEvent.candidate_id == candidate_id)
+    ) == before
+
+
+def test_concurrent_moves_keep_stage_event_chain_consistent(db: Session) -> None:
+    candidate = db.scalar(select(Candidate).where(Candidate.name == "Alice Chen"))
+    assert candidate is not None
+    candidate_id = candidate.id
+    recruiter_id = _recruiter_id(db)
+    start = Barrier(2)
+
+    def move(to_stage: str) -> tuple[str | None, str]:
+        with SessionLocal() as session:
+            start.wait(timeout=5)
+            result = candidate_service.move_stage(
+                session,
+                candidate_id,
+                CandidateMoveRequest(to_stage=to_stage),
+                recruiter_id,
+            )
+            return (
+                result.event.from_stage.value if result.event.from_stage else None,
+                result.event.to_stage.value,
+            )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(move, ("Screened", "Rejected")))
+
+    db.expire_all()
+    events = list(
+        db.scalars(
+            select(StageEvent)
+            .where(StageEvent.candidate_id == candidate_id)
+            .order_by(StageEvent.id)
+        )
+    )
+    assert len(results) == 2
+    assert len(events) == 3
+    assert events[1].from_stage == events[0].to_stage
+    assert events[2].from_stage == events[1].to_stage
+    assert db.scalar(select(Candidate.stage).where(Candidate.id == candidate_id)) == events[
+        2
+    ].to_stage
 
 
 def test_stage_events_are_append_only(db: Session) -> None:
@@ -139,3 +217,48 @@ def test_candidate_filters_pagination_and_stage_field_protection(
         "/api/candidates/1", json={"stage": "Rejected"}, headers=recruiter_headers
     )
     assert rejected.status_code == 422
+
+
+def test_history_is_newest_first_with_changed_by_object(
+    db: Session, client: TestClient, recruiter_headers: dict[str, str]
+) -> None:
+    candidate = db.scalar(select(Candidate).where(Candidate.name == "Alice Chen"))
+    assert candidate is not None
+    first = client.post(
+        f"/api/candidates/{candidate.id}/move-stage",
+        json={"to_stage": "Screened"},
+        headers=recruiter_headers,
+    )
+    assert first.status_code == 200
+    second = client.post(
+        f"/api/candidates/{candidate.id}/move-stage",
+        json={"to_stage": "Interviewed"},
+        headers=recruiter_headers,
+    )
+    assert second.status_code == 200
+    history = client.get(
+        f"/api/candidates/{candidate.id}/history", headers=recruiter_headers
+    ).json()["items"]
+    assert history[0]["to_stage"] == "Interviewed"
+    assert history[0]["changed_by"] == {
+        "id": _recruiter_id(db),
+        "email": RECRUITER_EMAIL,
+    }
+
+
+def test_candidate_update_rejects_duplicate_email_with_field_detail(
+    client: TestClient, recruiter_headers: dict[str, str]
+) -> None:
+    response = client.patch(
+        "/api/candidates/1",
+        json={"email": "candidate02@talentdesk.dev"},
+        headers=recruiter_headers,
+    )
+    assert response.status_code == 409
+    assert response.json()["error"] == {
+        "code": "duplicate_email",
+        "message": "A candidate with that email already exists",
+        "details": [
+            {"field": "email", "message": "A candidate with that email already exists"}
+        ],
+    }

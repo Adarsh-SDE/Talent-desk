@@ -10,7 +10,7 @@ from app.schemas.candidate import (
     CandidateMoveRequest,
     CandidateResponse,
     CandidateUpdate,
-    StageEventResponse,
+    StageEventList,
     StageMoveResponse,
 )
 from app.schemas.common import ErrorEnvelope, Paginated
@@ -56,7 +56,7 @@ def list_candidates(
     stage: CandidateStage | None = Query(default=None),
     search: str | None = Query(default=None, max_length=100),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=100),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Paginated[CandidateResponse]:
@@ -79,7 +79,7 @@ def get_candidate(
 
 @router.get(
     "/{candidate_id}/history",
-    response_model=list[StageEventResponse],
+    response_model=StageEventList,
     summary="Get append-only stage history",
     responses={401: ERRORS[401], 404: ERRORS[404], 422: ERRORS[422]},
 )
@@ -87,7 +87,7 @@ def get_history(
     candidate_id: int,
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
-) -> list[StageEventResponse]:
+) -> StageEventList:
     return candidate_service.list_history(db, candidate_id)
 
 

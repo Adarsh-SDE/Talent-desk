@@ -76,3 +76,23 @@ def test_job_validation_and_not_found(
     assert invalid.status_code == 422
     assert invalid.json()["error"]["code"] == "validation_error"
     assert client.get("/api/jobs/9999", headers=recruiter_headers).status_code == 404
+
+
+def test_pinned_job_summary_contract(
+    client: TestClient, recruiter_headers: dict[str, str]
+) -> None:
+    response = client.get("/api/jobs/summary?search=python", headers=recruiter_headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert list(body) == ["items"]
+    assert len(body["items"]) == 1
+    item = body["items"][0]
+    assert item["title"] == "Python Developer"
+    assert item["stage_counts"].keys() == {
+        "Applied",
+        "Screened",
+        "Interviewed",
+        "Selected",
+        "Joined",
+        "Rejected",
+    }

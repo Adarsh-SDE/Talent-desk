@@ -18,7 +18,9 @@ def get_by_title(db: Session, title: str) -> Job | None:
     return db.scalar(select(Job).where(Job.title == title))
 
 
-def list_summaries(db: Session, status: JobStatus | None) -> list[CountRow]:
+def list_summaries(
+    db: Session, status: JobStatus | None, search: str | None = None
+) -> list[CountRow]:
     """Return jobs and all stage counts in one grouped query, avoiding N+1 lookups."""
     query = (
         select(
@@ -49,6 +51,13 @@ def list_summaries(db: Session, status: JobStatus | None) -> list[CountRow]:
     )
     if status is not None:
         query = query.where(Job.status == status)
+    if search:
+        pattern = f"%{search}%"
+        query = query.where(
+            Job.title.ilike(pattern)
+            | Job.client_name.ilike(pattern)
+            | Job.location.ilike(pattern)
+        )
     rows: Sequence[CountRow] = [
         (
             row[0],

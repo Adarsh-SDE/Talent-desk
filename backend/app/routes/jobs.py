@@ -6,7 +6,13 @@ from app.db.models.enums import JobStatus, UserRole
 from app.db.models.user import User
 from app.db.session import get_db
 from app.schemas.common import ErrorEnvelope, Paginated
-from app.schemas.job import JobCreate, JobResponse, JobSummary, JobUpdate
+from app.schemas.job import (
+    JobCreate,
+    JobResponse,
+    JobSummary,
+    JobSummaryList,
+    JobUpdate,
+)
 from app.services import job_service
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -47,11 +53,27 @@ def create_job(
 def list_jobs(
     status: JobStatus | None = Query(default=None),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=100),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Paginated[JobSummary]:
     return job_service.list_jobs(db, status, page, page_size)
+
+
+@router.get(
+    "/summary",
+    response_model=JobSummaryList,
+    summary="Summarize jobs and candidate pipeline stages",
+    description="Returns one grouped query with all six stage counts for every matching job.",
+    responses={401: ERRORS[401], 422: ERRORS[422]},
+)
+def get_job_summary(
+    status: JobStatus | None = Query(default=None),
+    search: str | None = Query(default=None, max_length=100),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> JobSummaryList:
+    return job_service.get_summary(db, status, search)
 
 
 @router.get(

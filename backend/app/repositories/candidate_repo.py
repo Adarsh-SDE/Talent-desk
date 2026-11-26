@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Candidate, StageEvent
+from app.db.models import Candidate, StageEvent, User
 from app.db.models.enums import CandidateStage
 from app.schemas.candidate import CandidateCreate, CandidateUpdate
 
@@ -87,11 +87,12 @@ def append_stage_event(
     return event
 
 
-def list_events(db: Session, candidate_id: int) -> list[StageEvent]:
+def list_events(db: Session, candidate_id: int) -> list[tuple[StageEvent, User]]:
     return list(
-        db.scalars(
-            select(StageEvent)
+        db.execute(
+            select(StageEvent, User)
+            .join(User, User.id == StageEvent.changed_by)
             .where(StageEvent.candidate_id == candidate_id)
-            .order_by(StageEvent.id)
-        )
+            .order_by(StageEvent.created_at.desc(), StageEvent.id.desc())
+        ).tuples()
     )
