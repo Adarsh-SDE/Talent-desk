@@ -20,10 +20,10 @@ export const DOCUMENT_STATUSES = Object.freeze([
 
 export const STAGE_COLORS = Object.freeze({
   Applied: "bg-sky-100 text-sky-800",
-  Screened: "bg-violet-100 text-violet-800",
-  Interviewed: "bg-amber-100 text-amber-800",
-  Selected: "bg-emerald-100 text-emerald-800",
-  Joined: "bg-green-100 text-green-800",
+  Screened: "bg-blue-100 text-blue-800",
+  Interviewed: "bg-cyan-100 text-cyan-800",
+  Selected: "bg-sky-200 text-sky-900",
+  Joined: "bg-sky-50 text-sky-800",
   Rejected: "bg-rose-100 text-rose-800",
 });
 

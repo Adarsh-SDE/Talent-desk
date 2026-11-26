@@ -9,8 +9,8 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #17231f;
-  background: #f7f8f5;
+  color: #15344c;
+  background: #f3f9ff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -22,52 +22,80 @@
 }
 
 :root[data-theme="dark"] {
-  color: #e9f0eb;
-  background: #121a17;
+  color: #e6f4ff;
+  background: #102235;
   color-scheme: dark;
 }
 :root[data-theme="dark"] body,
-:root[data-theme="dark"] .bg-\[\#f7f8f5\] {
-  background-color: #121a17 !important;
-  color: #e9f0eb;
+:root[data-theme="dark"] .bg-\[\#f3f9ff\] {
+  background-color: #102235 !important;
+  color: #e6f4ff;
 }
 :root[data-theme="dark"] .bg-white {
-  background-color: #1a2520 !important;
+  background-color: #183149 !important;
 }
 :root[data-theme="dark"] .bg-stone-50,
 :root[data-theme="dark"] .bg-stone-50\/80,
 :root[data-theme="dark"] .bg-stone-50\/60,
 :root[data-theme="dark"] .bg-stone-100 {
-  background-color: #24312b !important;
+  background-color: #203d56 !important;
 }
 :root[data-theme="dark"] .text-stone-900,
 :root[data-theme="dark"] .text-stone-800,
 :root[data-theme="dark"] .text-stone-700 {
-  color: #e9f0eb !important;
+  color: #e6f4ff !important;
 }
 :root[data-theme="dark"] .text-stone-600,
 :root[data-theme="dark"] .text-stone-500 {
-  color: #b7c5bc !important;
+  color: #b6cce0 !important;
+}
+:root[data-theme="dark"] .text-stone-400 {
+  color: #91adc5 !important;
 }
 :root[data-theme="dark"] .border-stone-100,
 :root[data-theme="dark"] .border-stone-200,
 :root[data-theme="dark"] .border-stone-200\/80,
 :root[data-theme="dark"] .border-stone-300 {
-  border-color: #34443a !important;
+  border-color: #3a5873 !important;
 }
 :root[data-theme="dark"] input,
 :root[data-theme="dark"] textarea,
 :root[data-theme="dark"] select {
   color-scheme: dark;
-  background-color: #1a2520;
-  color: #e9f0eb;
+  background-color: #183149;
+  color: #e6f4ff;
 }
-:root[data-theme="dark"] .bg-emerald-50 {
-  background-color: #18352a !important;
+:root[data-theme="dark"] .bg-\[\#f8fcff\] {
+  background-color: #183149 !important;
 }
-:root[data-theme="dark"] .text-emerald-900,
-:root[data-theme="dark"] .text-emerald-800 {
-  color: #9fd6b7 !important;
+:root[data-theme="dark"] .bg-sky-50,
+:root[data-theme="dark"] .bg-blue-50 {
+  background-color: #194566 !important;
+}
+:root[data-theme="dark"] .text-sky-700,
+:root[data-theme="dark"] .text-sky-800,
+:root[data-theme="dark"] .text-sky-900,
+:root[data-theme="dark"] .text-blue-800,
+:root[data-theme="dark"] .text-cyan-800 {
+  color: #a9dcff !important;
+}
+:root[data-theme="dark"] [class~="bg-sky-100"][class~="text-sky-800"],
+:root[data-theme="dark"] [class~="bg-sky-200"][class~="text-sky-900"],
+:root[data-theme="dark"] [class~="bg-blue-100"][class~="text-blue-800"],
+:root[data-theme="dark"] [class~="bg-cyan-100"][class~="text-cyan-800"] {
+  color: #164f75 !important;
+}
+:root[data-theme="dark"] .bg-\[\#f3f9ff\]\/90 {
+  background-color: rgb(16 34 53 / 90%) !important;
+}
+:root[data-theme="dark"] .bg-\[\#e4f4ff\],
+:root[data-theme="dark"] .bg-\[\#eaf6ff\] {
+  background-color: #214967 !important;
+}
+:root[data-theme="dark"] .text-\[\#135b8d\],
+:root[data-theme="dark"] .text-\[\#1886c5\],
+:root[data-theme="dark"] .text-\[\#398dc0\] {
+  color: #b6e3ff !important;
 }
 
 body {
@@ -84,17 +112,10 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 ::selection {
-  color: #153c31;
-  background: #cbe9d9;
+  color: #123d5d;
+  background: #cdeeff;
 }
 :focus-visible {
-  outline: 3px solid #6ab79a;
+  outline: 3px solid #38a9ef;
   outline-offset: 3px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #e9f0eb;
-    background: #121a17;
-  }
 }

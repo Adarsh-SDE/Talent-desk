@@ -55,14 +55,14 @@ export function LoginPage() {
     }
   });
   return (
-    <main className="relative grid min-h-svh overflow-hidden bg-[#f7f8f5] text-[#17231f] lg:grid-cols-[1.08fr_0.92fr]">
-      <div className="pointer-events-none absolute -top-48 -left-40 size-[34rem] rounded-full bg-[#dceee3] opacity-70 blur-3xl" />
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-[#173d31] px-12 py-10 text-white lg:flex xl:px-20 xl:py-14">
+    <main className="relative grid min-h-svh overflow-hidden bg-[#f3f9ff] text-[#15344c] lg:grid-cols-[1.08fr_0.92fr]">
+      <div className="pointer-events-none absolute -top-48 -left-40 size-[34rem] rounded-full bg-[#dff2ff] opacity-70 blur-3xl" />
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-[#144367] px-12 py-10 text-white lg:flex xl:px-20 xl:py-14">
         <div className="absolute top-24 -right-36 size-[30rem] rounded-full border border-white/10" />
         <div className="absolute top-40 -right-20 size-[22rem] rounded-full border border-white/10" />
         <Brand light />
         <div className="relative max-w-xl pb-10">
-          <p className="mb-5 text-xs font-semibold tracking-[0.24em] text-[#a8cfb9] uppercase">
+          <p className="mb-5 text-xs font-semibold tracking-[0.24em] text-[#a8dbf6] uppercase">
             A little more human
           </p>
           <h1 className="max-w-lg text-5xl leading-[1.08] font-semibold tracking-[-0.04em] xl:text-6xl">
@@ -79,7 +79,7 @@ export function LoginPage() {
               {["M", "A", "J", "S"].map((initial, index) => (
                 <span
                   key={initial}
-                  className="grid size-8 place-items-center rounded-full border-2 border-[#173d31] bg-[#c4ddce] text-xs font-semibold text-[#224d3e]"
+                  className="grid size-8 place-items-center rounded-full border-2 border-[#144367] bg-[#cdeeff] text-xs font-semibold text-[#164f75]"
                   style={{ opacity: 1 - index * 0.08 }}
                 >
                   {initial}
@@ -100,7 +100,7 @@ export function LoginPage() {
             <Brand />
           </div>
           <div className="mb-8">
-            <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-[#58836f] uppercase">
+            <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-[#448fb9] uppercase">
               Welcome back
             </p>
             <h2 className="text-3xl font-semibold tracking-[-0.035em]">
@@ -207,7 +207,7 @@ export function LoginPage() {
           </form>
 
           {showDemo && (
-            <aside className="mt-6 rounded-2xl border border-[#d8e9dd] bg-[#edf5ef] p-4 text-xs text-[#345547]">
+            <aside className="mt-6 rounded-2xl border border-[#cfe8f7] bg-[#eaf6ff] p-4 text-xs text-[#285879]">
               <div className="mb-2 flex items-center gap-2 font-semibold">
                 <BriefcaseBusiness size={14} /> Demo access
               </div>
@@ -233,18 +233,18 @@ function Brand({ light = false }) {
   return (
     <Link
       to="/login"
-      className={`inline-flex w-fit items-center gap-3 rounded-xl ${light ? "text-white" : "text-[#173d31]"}`}
+      className={`inline-flex w-fit items-center gap-3 rounded-xl ${light ? "text-white" : "text-[#144367]"}`}
       aria-label="TalentDesk home"
     >
       <span
-        className={`grid size-10 place-items-center rounded-xl ${light ? "bg-white/10" : "bg-[#1f604a] text-white"}`}
+        className={`grid size-10 place-items-center rounded-xl ${light ? "bg-white/10" : "bg-[#1687c9] text-white"}`}
       >
         <BriefcaseBusiness size={20} strokeWidth={1.8} />
       </span>
       <span className="text-lg font-semibold tracking-[-0.04em]">
         TalentDesk
         <span
-          className={`ml-0.5 ${light ? "text-[#afd4bd]" : "text-[#4a8d6c]"}`}
+          className={`ml-0.5 ${light ? "text-[#b6e3ff]" : "text-[#40a8e8]"}`}
         >
           .
         </span>

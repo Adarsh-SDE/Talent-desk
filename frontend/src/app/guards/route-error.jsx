@@ -7,9 +7,9 @@ export function RouteErrorPage() {
     ? error.statusText
     : "Something went wrong while loading this page.";
   return (
-    <main className="grid min-h-svh place-items-center bg-[#f7f8f5] p-6 text-[#17231f]">
+    <main className="grid min-h-svh place-items-center bg-[#f3f9ff] p-6 text-[#15344c]">
       <section className="max-w-md text-center">
-        <div className="mx-auto mb-5 grid size-12 place-items-center rounded-2xl bg-amber-100 text-amber-800">
+        <div className="mx-auto mb-5 grid size-12 place-items-center rounded-2xl bg-sky-100 text-sky-800">
           <AlertTriangle />
         </div>
         <h1 className="text-2xl font-semibold">We hit a snag</h1>

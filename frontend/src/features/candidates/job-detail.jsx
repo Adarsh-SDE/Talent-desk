@@ -93,7 +93,7 @@ export function JobDetail() {
   if (!job.data)
     return (
       <EmptyState title="Job not found">
-        <Link to="/jobs" className="text-emerald-800 underline">
+        <Link to="/jobs" className="text-sky-800 underline">
           Back to jobs
         </Link>
       </EmptyState>
@@ -109,7 +109,7 @@ export function JobDetail() {
       </Link>
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold tracking-[0.15em] text-emerald-800 uppercase">
+          <p className="text-xs font-semibold tracking-[0.15em] text-sky-800 uppercase">
             {job.data.client_name} · {job.data.location || "Location not set"}
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
@@ -355,7 +355,7 @@ export function JobDetail() {
   );
 }
 
-function CandidateModal({ jobId, candidate, onClose, onSaved }) {
+export function CandidateModal({ jobId, candidate, jobs, onClose, onSaved }) {
   const [fields, setFields] = useState({
     name: candidate?.name ?? "",
     email: candidate?.email ?? "",
@@ -363,7 +363,7 @@ function CandidateModal({ jobId, candidate, onClose, onSaved }) {
     current_ctc: candidate?.current_ctc ?? "",
     expected_ctc: candidate?.expected_ctc ?? "",
     notice_days: candidate?.notice_days ?? 0,
-    job_id: jobId,
+    job_id: candidate?.job_id ?? jobId ?? jobs?.[0]?.id ?? "",
     stage: candidate?.stage ?? "Applied",
   });
   const [error, setError] = useState("");
@@ -469,7 +469,7 @@ function CandidateModal({ jobId, candidate, onClose, onSaved }) {
             onChange={change("expected_ctc")}
           />
         </Field>
-        {!candidate && (
+        {!candidate && !jobs && (
           <Field label="Starting stage">
             <select
               value={fields.stage}
@@ -478,6 +478,22 @@ function CandidateModal({ jobId, candidate, onClose, onSaved }) {
             >
               {CANDIDATE_STAGES.map((item) => (
                 <option key={item}>{item}</option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {jobs && jobs.length > 0 && (
+          <Field label="Job">
+            <select
+              required
+              value={fields.job_id}
+              onChange={change("job_id")}
+              className="h-11 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm"
+            >
+              {jobs.map((job) => (
+                <option key={job.id} value={job.id}>
+                  {job.title}
+                </option>
               ))}
             </select>
           </Field>
@@ -500,7 +516,7 @@ function CandidateModal({ jobId, candidate, onClose, onSaved }) {
   );
 }
 
-function HistoryModal({ candidateId, onClose }) {
+export function HistoryModal({ candidateId, onClose }) {
   const history = useQuery({
     queryKey: queryKeys.candidates.history(candidateId),
     queryFn: () => getHistory(candidateId),
@@ -519,7 +535,7 @@ function HistoryModal({ candidateId, onClose }) {
         <ol className="relative space-y-4 border-l border-stone-200 pl-5">
           {history.data.items.map((event) => (
             <li key={event.id} className="relative">
-              <span className="absolute top-1.5 -left-[25px] size-2.5 rounded-full bg-emerald-700" />
+              <span className="absolute top-1.5 -left-[25px] size-2.5 rounded-full bg-sky-600" />
               <p className="text-sm font-semibold">
                 {event.from_stage ?? "Created"} → {event.to_stage}
               </p>

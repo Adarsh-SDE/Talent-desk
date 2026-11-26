@@ -132,7 +132,7 @@ export function ChatPanel() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls="assistant-panel"
-        className="fixed right-5 bottom-5 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-[#1f604a] px-5 text-sm font-semibold text-white shadow-xl hover:bg-[#174c3a]"
+        className="fixed right-5 bottom-5 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-[#1687c9] px-5 text-sm font-semibold text-white shadow-xl hover:bg-[#0e6da8]"
       >
         <Sparkles size={17} /> Assistant
       </button>
@@ -140,11 +140,11 @@ export function ChatPanel() {
         <aside
           id="assistant-panel"
           aria-label="TalentDesk assistant"
-          className="fixed inset-x-0 bottom-0 z-40 flex h-[min(760px,92svh)] flex-col border border-stone-200 bg-[#fbfcfa] shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-[76px] sm:w-[min(440px,calc(100vw-40px))] sm:rounded-3xl"
+          className="fixed inset-x-0 bottom-0 z-40 flex h-[min(760px,92svh)] flex-col border border-sky-200 bg-[#f8fcff] shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-[76px] sm:w-[min(440px,calc(100vw-40px))] sm:rounded-3xl"
         >
           <header className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 sm:rounded-t-3xl">
             <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
+              <span className="grid size-9 place-items-center rounded-xl bg-sky-50 text-sky-800">
                 <Bot size={18} />
               </span>
               <div>
@@ -179,7 +179,7 @@ export function ChatPanel() {
           >
             {messages.length === 0 && (
               <div className="pt-8 text-center">
-                <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
+                <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-sky-50 text-sky-800">
                   <Sparkles size={21} />
                 </span>
                 <h2 className="mt-4 text-lg font-semibold">
@@ -194,7 +194,7 @@ export function ChatPanel() {
                       key={suggestion}
                       disabled={busy}
                       onClick={() => submit(suggestion)}
-                      className="block w-full rounded-xl border border-stone-200 bg-white p-3 text-left text-xs text-stone-700 hover:border-emerald-300 hover:bg-emerald-50"
+                      className="block w-full rounded-xl border border-sky-100 bg-white p-3 text-left text-xs text-stone-700 hover:border-sky-300 hover:bg-sky-50"
                     >
                       {suggestion}
                     </button>
@@ -205,7 +205,7 @@ export function ChatPanel() {
             {messages.map((message, index) => (
               <article
                 key={`${index}-${message.role}`}
-                className={`max-w-[94%] rounded-2xl px-3.5 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-[#1f604a] text-white" : "mr-auto border border-stone-200 bg-white text-stone-800"}`}
+                className={`max-w-[94%] rounded-2xl px-3.5 py-3 text-sm leading-6 ${message.role === "user" ? "ml-auto bg-[#1687c9] text-white" : "mr-auto border border-sky-100 bg-white text-stone-800"}`}
               >
                 {message.role === "assistant" ? (
                   <AssistantText
@@ -234,9 +234,9 @@ export function ChatPanel() {
                     {message.sources.map((source) => (
                       <details
                         key={`${source.document_id}-${source.page}-${source.chunk_index}`}
-                        className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-2.5"
+                        className="rounded-xl border border-sky-100 bg-sky-50/60 p-2.5"
                       >
-                        <summary className="cursor-pointer text-xs font-semibold text-emerald-900">
+                        <summary className="cursor-pointer text-xs font-semibold text-sky-900">
                           {source.label} {source.filename} · p. {source.page}
                         </summary>
                         <p className="mt-2 text-xs leading-5 text-stone-600">
@@ -289,7 +289,7 @@ export function ChatPanel() {
                   }
                 }}
                 placeholder="Ask about your hiring data…"
-                className="max-h-32 min-h-11 flex-1 resize-y rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 focus:outline-none"
+                className="max-h-32 min-h-11 flex-1 resize-y rounded-xl border border-sky-200 px-3 py-2.5 text-sm focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10 focus:outline-none"
               />
               <Button
                 type={busy ? "button" : "submit"}

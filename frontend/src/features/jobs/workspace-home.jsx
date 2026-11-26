@@ -106,11 +106,11 @@ export function WorkspaceHome() {
     <div className="space-y-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-[#5e8b73] uppercase">
+          <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-[#398dc0] uppercase">
             Your workspace
           </p>
           <h1 className="text-3xl font-semibold tracking-[-0.04em]">
-            Hiring overview<span className="text-[#6ea386]">.</span>
+            Hiring overview<span className="text-[#56aae0]">.</span>
           </h1>
           <p className="mt-2 text-sm text-stone-500">
             Roles and candidate pipelines at a glance.
@@ -221,7 +221,7 @@ export function WorkspaceHome() {
                     <td className="px-6 py-4">
                       <Link
                         to={`/jobs/${job.id}`}
-                        className="font-semibold text-[#245b45] hover:underline"
+                        className="font-semibold text-[#135b8d] hover:underline"
                       >
                         {job.title}
                       </Link>
@@ -330,7 +330,7 @@ function Metric({ icon, label, value, note }) {
     <article className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-stone-500">{label}</span>
-        <span className="grid size-8 place-items-center rounded-lg bg-[#edf5ef] text-[#43805e]">
+        <span className="grid size-8 place-items-center rounded-lg bg-[#eaf6ff] text-[#277eae]">
           {icon}
         </span>
       </div>
@@ -342,7 +342,7 @@ function Metric({ icon, label, value, note }) {
 function StatusPill({ status }) {
   return (
     <span
-      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${status === "Open" ? "bg-emerald-100 text-emerald-800" : status === "Closed" ? "bg-stone-100 text-stone-600" : "bg-amber-100 text-amber-800"}`}
+      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${status === "Open" ? "bg-sky-100 text-sky-800" : status === "Closed" ? "bg-stone-100 text-stone-600" : "bg-blue-100 text-blue-800"}`}
     >
       {status}
     </span>

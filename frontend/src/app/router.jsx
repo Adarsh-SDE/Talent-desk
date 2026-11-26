@@ -17,6 +17,11 @@ const JobDetail = lazy(() =>
     default: module.JobDetail,
   })),
 );
+const CandidatesPage = lazy(() =>
+  import("@/features/candidates/candidates-page").then((module) => ({
+    default: module.CandidatesPage,
+  })),
+);
 const DocumentsPage = lazy(() =>
   import("@/features/documents/documents-page").then((module) => ({
     default: module.DocumentsPage,
@@ -50,6 +55,14 @@ export const router = createBrowserRouter([
             element: (
               <RouteLoading>
                 <JobDetail />
+              </RouteLoading>
+            ),
+          },
+          {
+            path: "candidates",
+            element: (
+              <RouteLoading>
+                <CandidatesPage />
               </RouteLoading>
             ),
           },

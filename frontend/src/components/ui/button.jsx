@@ -13,7 +13,7 @@ export function Button({
       className={cn(
         "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-55",
         variant === "primary" &&
-          "bg-[#1f604a] text-white shadow-sm hover:bg-[#174c3a]",
+          "bg-[#1687c9] text-white shadow-sm hover:bg-[#0e6da8]",
         variant === "secondary" &&
           "border border-stone-200 bg-white text-stone-800 hover:bg-stone-50",
         variant === "ghost" &&

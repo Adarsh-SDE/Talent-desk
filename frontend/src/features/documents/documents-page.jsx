@@ -71,11 +71,11 @@ export function DocumentsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-semibold tracking-[0.15em] text-emerald-800 uppercase">
+        <p className="text-xs font-semibold tracking-[0.15em] text-sky-800 uppercase">
           Knowledge library
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-          Documents<span className="text-[#6ea386]">.</span>
+          Documents<span className="text-[#56aae0]">.</span>
         </h1>
         <p className="mt-2 text-sm text-stone-500">
           Upload hiring documents so the assistant can find relevant passages.
@@ -97,9 +97,9 @@ export function DocumentsPage() {
             setDragging(false);
             selectFile(event.dataTransfer.files?.[0]);
           }}
-          className={`rounded-3xl border-2 border-dashed p-8 text-center transition ${dragging ? "border-emerald-600 bg-emerald-50" : "border-stone-300 bg-white"}`}
+          className={`rounded-3xl border-2 border-dashed p-8 text-center transition ${dragging ? "border-sky-500 bg-sky-50" : "border-stone-300 bg-white"}`}
         >
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
+          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-sky-50 text-sky-800">
             <UploadCloud size={23} />
           </span>
           <h2 className="mt-4 font-semibold">Drop a document to upload</h2>
@@ -231,9 +231,9 @@ export function DocumentsPage() {
 
 function Status({ status }) {
   const styles = {
-    ready: "bg-emerald-100 text-emerald-800",
+    ready: "bg-sky-100 text-sky-800",
     failed: "bg-rose-100 text-rose-800",
-    pending: "bg-amber-100 text-amber-800",
+    pending: "bg-blue-100 text-blue-800",
     processing: "bg-sky-100 text-sky-800",
   };
   return (
