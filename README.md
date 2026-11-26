@@ -94,3 +94,5 @@ Run frontend checks with `cd frontend; npm ci; npm run lint; npm test; npm run b
 ## Integration decisions
 
 See [integration notes](docs/integration-notes.md) for observed API response contracts, role behavior, error shapes, and the browser/backend wiring decisions.
+
+The [assistant evaluation record](eval.md) contains the ten live API outcomes and the mock rubric result. The [four-minute demo script](docs/demo-script.md) provides a guided end-to-end walkthrough.

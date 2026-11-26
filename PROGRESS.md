@@ -31,9 +31,9 @@ Each phase is checked before moving on. Live UI/browser behavior is recorded as 
 ## Phase 6 — Automation
 - [x] Add a host-run smoke script for health, auth/roles, job/candidate stage history, TXT ingestion, cleanup, and optional provider-backed chat assertions. Existing Playwright journeys cover recruiter, viewer, upload, tampered auth, and SSE proxy flows. Add path-filtered GitHub Actions jobs for backend PostgreSQL tests, frontend checks, and Compose smoke + browser integration.
 - [x] Smoke passed (chat key absence reported as a skip); backend Compose tests: 42 passed; frontend: lint, 22 Vitest tests, build and formatting passed; fresh root stack Playwright: 4 passed. Root contract check passed. GNU Make is unavailable in this Windows environment; equivalent commands were run directly.
-- [x] Commit after relevant checks pass.
+- [x] Commit `dad53e7`.
 
 ## Phase 7 — Evaluation and docs
-- [ ] Run the ten eval questions against the live configured provider and preserve verbatim outcomes.
-- [ ] Complete root README and four-minute demo script.
-- [ ] Commit after relevant checks pass.
+- [x] Send all ten eval prompts to the live API and preserve each verbatim response plus a one-line diagnosis in `backend/evals/cases.json`; all returned HTTP 502 `llm_unavailable` because `GROQ_API_KEY` is empty. Successful provider answers, citations, and refusal behavior remain unverified until a real provider key is configured.
+- [x] Mock assistant rubric passes 10/10 using isolated PostgreSQL. Complete root README, four-minute demo script, and human-readable `eval.md`.
+- [x] Commit after relevant checks pass.

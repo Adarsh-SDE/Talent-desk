@@ -1,56 +1,25 @@
 # TalentDesk Assistant Evaluation
 
-The assistant is evaluated as a tool-calling system, not as free-form chat. The goal is to verify that it chooses the right read-only tool, passes only structured arguments, queries the seeded demo data, and answers with grounded facts.
+The dataset in `evals/cases.json` contains ten read-only assistant prompts covering job summaries, exact and case-insensitive title matching, stage and notice filters, candidate counts, and document grounding. Each record lists expected tool calls, a reference answer phrase, and the recorded live HTTP outcome. `actual_answer` preserves the response text; `live_diagnosis` gives the one-line outcome diagnosis.
 
-## Cases
+## Run
 
-`evals/cases.json` contains four deterministic cases:
-
-| Case | Prompt intent | Expected tool | Check |
-| --- | --- | --- | --- |
-| `job_summary` | Count open jobs | `get_job_summary` | Tool called; answer contains `2 open jobs` |
-| `candidate_pipeline` | List Applied candidates | `list_candidates` | Tool called; answer contains `Alice Chen` |
-| `stage_history` | Inspect candidate 3 history | `get_candidate_history` | Tool called; answer contains `Applied to Screened` |
-| `document_grounding` | Ask about remote-work policy | `search_documents` | Tool called; cited passage is returned |
-
-## Commands
+From `backend/`, after starting the backend Compose stack:
 
 ```bash
-make test        # Ruff + full pytest suite against real PostgreSQL + pgvector
-make eval-mock   # Recreate the test DB, then run all four cases offline
-make eval-live   # Same cases through the configured live LLM provider
-make smoke       # Check docs, OpenAPI, auth, health, and read endpoints
+make eval-mock
+make eval-live
 ```
 
-`make eval-mock` bootstraps `talentdesk_test` with Alembic migrations, read-only role grants, and the idempotent seed data. It never touches the main `talentdesk` database.
-
-## Modes
-
-- **Mock (default):** LLM tool calls and the final answer are scripted from `evals/cases.json`. Embeddings are replaced with a fixed vector so document retrieval is deterministic. Tool handlers still execute against the real test database through `TOOLS_DATABASE_URL` with `SET TRANSACTION READ ONLY`.
-- **Live:** Uses `LLM_PROVIDER`, `LLM_MODEL`, and the provider API key from `.env`. Tool calls and read-only database access are unchanged. The answer phrase is a rubric, so a model may fail even when tool selection is correct; use the JSON report to inspect tool calls, tool errors, and the answer separately.
+Mock mode scripts the expected tool call and answer, but still executes each tool against PostgreSQL through the SELECT-only `talentdesk_ro` role. Live mode uses the configured provider. It exits non-zero if any case fails its expected tool/answer rubric. The live HTTP outcome capture can be refreshed against the integrated root app with `python scripts/run_live_evals.py` from the repository root; set `EVAL_API_BASE_URL` to target a different API origin.
 
 ## Metrics
 
-A case passes only when:
+A passing case must call the expected tools in order, return no tool error, and include the expected phrase in its answer. The document case also exercises retrieval and citation behavior in mock mode. Live provider runs are subject to model behavior, rate limits, API credentials, and outbound network availability.
 
-1. the ordered tool-call names match the expected list,
-2. no tool returns an `error` envelope, and
-3. the answer contains the expected phrase.
+## Latest results
 
-The harness exits non-zero if any case fails and prints/optionally writes a JSON report with expected tools, actual tools, tool errors, and the answer.
+- Mock rubric: 10/10 deterministic cases passed against the isolated PostgreSQL test database.
+- Live API capture: 0/10 completed. All ten requests returned HTTP 502 with `llm_unavailable` because `GROQ_API_KEY` is not configured in the clean root environment. This establishes the provider-unavailable path only; tool selection, semantic answers, citations, refusal behavior, and prompt-injection handling need a configured provider to evaluate live.
 
-## Safety checks
-
-- Tool arguments are Pydantic models with `extra="forbid"`; SQL, free-form filters, and unknown fields are rejected before any query.
-- Unknown tool names return `unknown_tool`.
-- Caller role/user authorization runs inside every tool.
-- All tools use the `talentdesk_ro` login and a read-only transaction.
-- The document case validates the similarity threshold and citation shape (`document_id`, `filename`, `page`, `similarity`, `excerpt`).
-
-## Latest local result
-
-- Ruff: passed.
-- Pytest: `29 passed`.
-- Mock evals: `4/4 passed`.
-
-Live provider evaluation was not run because it requires a real Groq/Gemini API key and network access.
+The verbatim captured HTTP results and per-case diagnoses are stored in `evals/cases.json`; a human-readable summary is in the repository root `eval.md`.
