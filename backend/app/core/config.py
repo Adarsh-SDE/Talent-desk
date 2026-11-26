@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     llm_provider: Literal["groq", "gemini"] = "groq"
     groq_api_key: str = ""
     gemini_api_key: str = ""
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "openai/gpt-oss-120b"
     llm_timeout_seconds: float = Field(default=30.0, gt=0)
 
     embed_model: str = "BAAI/bge-small-en-v1.5"

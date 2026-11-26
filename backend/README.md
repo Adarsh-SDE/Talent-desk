@@ -134,7 +134,7 @@ Copy `.env.example` to `.env`. Values in the example are development-only.
 | `LLM_PROVIDER` | `groq` (default) or `gemini` |
 | `GROQ_API_KEY` | Groq API key |
 | `GEMINI_API_KEY` | Gemini API key |
-| `LLM_MODEL` | Provider model id; default `llama-3.3-70b-versatile` |
+| `LLM_MODEL` | Provider model id; default `openai/gpt-oss-120b` |
 | `EMBED_MODEL` | Local fastembed model; default `BAAI/bge-small-en-v1.5` |
 | `SIMILARITY_THRESHOLD` | Minimum cosine similarity for accepted passages |
 | `UPLOAD_DIR` | Shared directory for uploaded files |
