@@ -11,11 +11,11 @@ Each phase is checked before moving on. Live UI/browser behavior is recorded as 
 ## Phase 2 — REST integration
 - [x] Resolve REST contract gaps, use realistic job list/summary payloads, normalize expiry handling, and cover filters, pagination, stage refresh, duplicate email and role gating.
 - [x] Playwright passes recruiter create/edit/delete job and candidate, duplicate-email 409, move-stage/history, live upload/worker-ready, streamed chat (mocked), viewer read/chat/write-denial, logout/session restore and tampered-token 401 redirect.
-- [x] Concurrent same-stage DB coverage verifies one success, one clear 409 and one history event; Ruff and 42 PostgreSQL tests pass. Frontend lint, 19 component/API tests, build, formatting and three Playwright tests pass. Commit pending.
+- [x] Concurrent same-stage DB coverage verifies one success, one clear 409 and one history event; Ruff and 42 PostgreSQL tests pass. Frontend lint, 19 component/API tests, build, formatting and three Playwright tests pass. Commit `84e8646`.
 
 ## Phase 3 — Documents and worker
-- [ ] Verify upload, ingestion polling, failure cases and shared volume behavior.
-- [ ] Commit after relevant checks pass.
+- [x] Browser uploads TXT and valid one-page PDF; API returns 202 `pending`; UI polling reaches `ready`; invalid type and oversized inputs show friendly errors; corrupt PDF reaches `failed` with its error shown.
+- [x] Worker logs confirm successful RQ jobs and corrupt-PDF failure. The worker ingests API uploads through the shared volume. Full Playwright suite passes (3 tests). Commit pending.
 
 ## Phase 4 — Chat and SSE
 - [ ] Capture real SSE samples, add parser fixtures/tests, and verify Vite and Nginx paths.

@@ -25,6 +25,35 @@ function acceptNextConfirmation(page) {
   page.once("dialog", (dialog) => dialog.accept());
 }
 
+function createOnePagePdf(content) {
+  const escapeText = content
+    .replaceAll("\\", "\\\\")
+    .replaceAll("(", "\\(")
+    .replaceAll(")", "\\)");
+  const stream = `BT /F1 12 Tf 72 720 Td (${escapeText}) Tj ET`;
+  const objects = [
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >> endobj",
+    `4 0 obj << /Length ${Buffer.byteLength(stream)} >> stream\n${stream}\nendstream endobj`,
+    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (const object of objects) {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${object}\n`;
+  }
+  const xrefOffset = Buffer.byteLength(pdf);
+  pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+  pdf += offsets
+    .slice(1)
+    .map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`)
+    .join("");
+  pdf += `trailer << /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(pdf, "ascii");
+}
+
 function mockChat(page, getDocumentId) {
   return page.route("**/api/chat", async (route) => {
     const docId = getDocumentId();
@@ -70,16 +99,29 @@ test("recruiter completes jobs, candidate history, document upload, and chat", a
   page,
 }) => {
   let jobId;
-  let documentId;
+  const uploadedDocuments = [];
+  const uploadStatuses = [];
   let authToken;
   const suffix = randomUUID().slice(0, 8);
   let jobTitle = `E2E Platform Engineer ${suffix}`;
   let candidateName = `E2E Candidate ${suffix}`;
-  await mockChat(page, () => documentId);
-  await page.route("**/api/documents", async (route) => {
+  await mockChat(
+    page,
+    () =>
+      uploadedDocuments.find(
+        (item) => item.filename === "e2e-hiring-policy.txt",
+      )?.id,
+  );
+  await page.route("**/api/documents*", async (route) => {
     const response = await route.fetch();
     if (route.request().method() === "POST" && response.ok()) {
-      documentId = (await response.json()).id;
+      const upload = await response.json();
+      uploadedDocuments.push(upload);
+      uploadStatuses.push(upload.status);
+      await route.fulfill({ response });
+    } else if (route.request().method() === "GET" && response.ok()) {
+      const body = await response.json();
+      uploadStatuses.push(...body.items.map((item) => item.status));
       await route.fulfill({ response });
     } else {
       await route.continue();
@@ -173,6 +215,52 @@ test("recruiter completes jobs, candidate history, document upload, and chat", a
       timeout: 60_000,
     });
 
+    for (const upload of [
+      {
+        name: "e2e-hiring-policy.pdf",
+        mimeType: "application/pdf",
+        buffer: createOnePagePdf(
+          "TalentDesk PDF policy supports remote interviews.",
+        ),
+      },
+      {
+        name: "e2e-corrupt-policy.pdf",
+        mimeType: "application/pdf",
+        buffer: Buffer.from("not a valid PDF file"),
+      },
+    ]) {
+      await page.locator('input[type="file"]').setInputFiles(upload);
+      await expect(page.getByText(upload.name)).toBeVisible();
+      const article = page.locator("article").filter({ hasText: upload.name });
+      if (upload.name.includes("corrupt")) {
+        await expect(article.getByText("failed", { exact: true })).toBeVisible({
+          timeout: 60_000,
+        });
+        await expect(article.getByRole("alert")).toBeVisible();
+      } else {
+        await expect(article.getByText("ready", { exact: true })).toBeVisible({
+          timeout: 60_000,
+        });
+      }
+    }
+    expect(uploadStatuses).toContain("pending");
+    expect(uploadStatuses).toContain("ready");
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "unsupported.exe",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("unsupported"),
+    });
+    await expect(page.getByText("Choose a PDF or TXT file")).toBeVisible();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "oversized.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+    });
+    await expect(
+      page.getByText("File must be smaller than 10 MB"),
+    ).toBeVisible();
+
     await page.getByRole("button", { name: "Assistant" }).click();
     await page
       .getByLabel("Message the hiring assistant")
@@ -194,8 +282,8 @@ test("recruiter completes jobs, candidate history, document upload, and chat", a
     if (authToken) {
       const base = process.env.E2E_BASE_URL ?? "http://localhost:8080";
       const headers = { Authorization: `Bearer ${authToken}` };
-      if (documentId)
-        await page.request.delete(`${base}/api/documents/${documentId}`, {
+      for (const doc of uploadedDocuments)
+        await page.request.delete(`${base}/api/documents/${doc.id}`, {
           headers,
         });
       if (jobId)
