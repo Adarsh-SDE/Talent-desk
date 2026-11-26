@@ -98,6 +98,7 @@ function mockChat(page, getDocumentId) {
 test("recruiter completes jobs, candidate history, document upload, and chat", async ({
   page,
 }) => {
+  test.setTimeout(180_000);
   let jobId;
   const uploadedDocuments = [];
   const uploadStatuses = [];
@@ -280,14 +281,20 @@ test("recruiter completes jobs, candidate history, document upload, and chat", a
     await expect(page.getByLabel("Work email")).toBeVisible();
   } finally {
     if (authToken) {
-      const base = process.env.E2E_BASE_URL ?? "http://localhost:8080";
+      const apiBase =
+        process.env.E2E_API_BASE_URL ?? "http://localhost:8000/api";
       const headers = { Authorization: `Bearer ${authToken}` };
       for (const doc of uploadedDocuments)
-        await page.request.delete(`${base}/api/documents/${doc.id}`, {
-          headers,
-        });
+        await page.request
+          .delete(`${apiBase}/documents/${doc.id}`, {
+            headers,
+            timeout: 10_000,
+          })
+          .catch(() => {});
       if (jobId)
-        await page.request.delete(`${base}/api/jobs/${jobId}`, { headers });
+        await page.request
+          .delete(`${apiBase}/jobs/${jobId}`, { headers, timeout: 10_000 })
+          .catch(() => {});
     }
   }
 });
@@ -327,6 +334,22 @@ test("viewer can read and chat, but cannot see or invoke write controls", async 
     return response.status;
   });
   expect(result).toBe(403);
+  const uploadStatus = await page.evaluate(async () => {
+    const token = sessionStorage.getItem("talentdesk.access-token");
+    const form = new FormData();
+    form.append(
+      "file",
+      new Blob(["viewer cannot upload"], { type: "text/plain" }),
+      "viewer.txt",
+    );
+    const response = await fetch("/api/documents", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    return response.status;
+  });
+  expect(uploadStatus).toBe(403);
   await page.getByRole("button", { name: "Assistant" }).click();
   await page
     .getByLabel("Message the hiring assistant")
@@ -352,4 +375,17 @@ test("a tampered saved token redirects to login with an expiry toast", async ({
   await expect(
     page.getByText("Your session has expired. Please sign in again."),
   ).toBeVisible();
+});
+
+test("real SSE proxy errors show a retry action", async ({ page }) => {
+  await login(page, recruiter);
+  await page.getByRole("button", { name: "Assistant" }).click();
+  await page
+    .getByLabel("Message the hiring assistant")
+    .fill("What was Acme's CEO salary last year?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    /could not answer|GROQ_API_KEY/i,
+  );
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 });

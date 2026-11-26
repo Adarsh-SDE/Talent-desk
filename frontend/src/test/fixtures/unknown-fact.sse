@@ -1,0 +1,3 @@
+event: error
+data: {"code": "llm_unavailable", "message": "GROQ_API_KEY is not configured"}
+

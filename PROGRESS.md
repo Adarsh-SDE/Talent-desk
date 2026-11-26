@@ -15,12 +15,13 @@ Each phase is checked before moving on. Live UI/browser behavior is recorded as 
 
 ## Phase 3 — Documents and worker
 - [x] Browser uploads TXT and valid one-page PDF; API returns 202 `pending`; UI polling reaches `ready`; invalid type and oversized inputs show friendly errors; corrupt PDF reaches `failed` with its error shown.
-- [x] Worker logs confirm successful RQ jobs and corrupt-PDF failure. The worker ingests API uploads through the shared volume. Full Playwright suite passes (3 tests). Commit pending.
+- [x] Worker logs confirm successful RQ jobs and corrupt-PDF failure. The worker ingests API uploads through the shared volume. Full Playwright suite passes (3 tests). Commit `afc001b`.
 
 ## Phase 4 — Chat and SSE
-- [ ] Capture real SSE samples, add parser fixtures/tests, and verify Vite and Nginx paths.
-- [ ] Verify refusals and viewer permissions; record unavailable provider checks.
-- [ ] Commit after relevant checks pass.
+- [x] Capture three raw SSE bodies from Nginx for tool, document and unknown-fact prompts; add fixture-based parsing and mid-event byte-split tests. These are real `llm_unavailable` frames because this environment has no provider key.
+- [x] Live browser tests confirm SSE error/Retry behavior through Nginx and Vite. Nginx proxy buffering/cache are disabled and backend supplies `X-Accel-Buffering: no`; 22 frontend tests and all 4 Playwright tests pass.
+- [ ] Successful live tokens/tool calls/citations and unknown-fact, deletion and prompt-injection refusals remain unverified until a real Groq/Gemini key is configured. Mocked stream displays tokens, tool chips, and citation snippets; viewer can chat and direct viewer document upload returns 403.
+- [x] Commit pending.
 
 ## Phase 5 — Root setup
 - [ ] Add root Compose, environment example, Makefile and setup documentation.
