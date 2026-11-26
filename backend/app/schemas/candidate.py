@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer
 
 from app.db.models.enums import CandidateStage
 
@@ -46,6 +46,10 @@ class CandidateResponse(BaseModel):
     job_id: int
     stage: CandidateStage
     updated_at: datetime
+
+    @field_serializer("current_ctc", "expected_ctc", when_used="json", return_type=float | None)
+    def serialize_ctc(self, value: Decimal | None) -> float | None:
+        return float(value) if value is not None else None
 
 
 class CandidateMoveRequest(BaseModel):

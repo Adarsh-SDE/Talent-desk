@@ -37,7 +37,7 @@ class StageEvent(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     candidate_id: Mapped[int] = mapped_column(
-        ForeignKey("candidates.id", ondelete="CASCADE"), nullable=False, index=True
+        Integer, nullable=False, index=True
     )
     from_stage: Mapped[CandidateStage | None] = mapped_column(candidate_stage_db)
     to_stage: Mapped[CandidateStage] = mapped_column(candidate_stage_db, nullable=False)

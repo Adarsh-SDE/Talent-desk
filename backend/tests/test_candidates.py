@@ -33,7 +33,6 @@ def test_create_candidate_appends_initial_event_and_rejects_duplicate_email(
     assert created.status_code == 201
     candidate = created.json()
     assert candidate["email"] == "zoe.test@example.com"
-
     events = list(
         db.scalars(select(StageEvent).where(StageEvent.candidate_id == candidate["id"]))
     )
@@ -45,6 +44,44 @@ def test_create_candidate_appends_initial_event_and_rejects_duplicate_email(
     assert duplicate.status_code == 409
     assert duplicate.json()["error"]["code"] == "duplicate_email"
 
+
+def test_candidate_ctc_values_serialize_as_json_numbers(
+    client: TestClient, recruiter_headers: dict[str, str]
+) -> None:
+    response = client.post(
+        "/api/candidates",
+        json={
+            "name": "Numeric CTC",
+            "email": "numeric.ctc@example.com",
+            "job_id": 1,
+            "current_ctc": 12.5,
+            "expected_ctc": 18,
+        },
+        headers=recruiter_headers,
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert body["current_ctc"] == 12.5 and isinstance(body["current_ctc"], float)
+    assert body["expected_ctc"] == 18 and isinstance(body["expected_ctc"], (int, float))
+
+
+def test_candidate_delete_preserves_append_only_history(
+    db: Session, client: TestClient, recruiter_headers: dict[str, str]
+) -> None:
+    created = client.post(
+        "/api/candidates",
+        json={"name": "Delete Audit", "email": "delete.audit@example.com", "job_id": 1},
+        headers=recruiter_headers,
+    )
+    assert created.status_code == 201
+    candidate_id = created.json()["id"]
+    event_id = db.scalar(select(StageEvent.id).where(StageEvent.candidate_id == candidate_id))
+    assert event_id is not None
+
+    deleted = client.delete(f"/api/candidates/{candidate_id}", headers=recruiter_headers)
+    assert deleted.status_code == 204
+    assert db.scalar(select(Candidate.id).where(Candidate.id == candidate_id)) is None
+    assert db.scalar(select(StageEvent.id).where(StageEvent.id == event_id)) == event_id
 
 def test_move_stage_appends_exactly_one_event(
     db: Session, client: TestClient, recruiter_headers: dict[str, str]
