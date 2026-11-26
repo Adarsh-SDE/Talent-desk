@@ -21,12 +21,12 @@ Each phase is checked before moving on. Live UI/browser behavior is recorded as 
 - [x] Capture three raw SSE bodies from Nginx for tool, document and unknown-fact prompts; add fixture-based parsing and mid-event byte-split tests. These are real `llm_unavailable` frames because this environment has no provider key.
 - [x] Live browser tests confirm SSE error/Retry behavior through Nginx and Vite. Nginx proxy buffering/cache are disabled and backend supplies `X-Accel-Buffering: no`; 22 frontend tests and all 4 Playwright tests pass.
 - [ ] Successful live tokens/tool calls/citations and unknown-fact, deletion and prompt-injection refusals remain unverified until a real Groq/Gemini key is configured. Mocked stream displays tokens, tool chips, and citation snippets; viewer can chat and direct viewer document upload returns 403.
-- [x] Commit pending.
+- [x] Commit `0f0db44`.
 
 ## Phase 5 — Root setup
-- [ ] Add root Compose, environment example, Makefile and setup documentation.
-- [ ] Verify clean-state root startup and Swagger through the frontend origin.
-- [ ] Commit after relevant checks pass.
+- [x] Add root Compose, environment example, Makefile and setup documentation, including integrated API/docs URLs, separate-stack development, configuration, tests and troubleshooting.
+- [x] Clean-state root Compose startup passed with a freshly copied `.env`; API and frontend became healthy. Swagger UI and OpenAPI returned 200 through `http://localhost:8080`; live contract check passed (21 operations, four enums).
+- [x] Commit after relevant checks pass.
 
 ## Phase 6 — Automation
 - [ ] Add smoke script, Playwright flows and path-filtered CI.
