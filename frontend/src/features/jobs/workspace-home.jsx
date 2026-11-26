@@ -79,6 +79,9 @@ export function WorkspaceHome() {
         ),
       0,
     ) ?? 0;
+  const summaryById = new Map(
+    (summary.data?.items ?? []).map((item) => [item.id, item]),
+  );
   const openJobs =
     summary.data?.items?.filter((item) => item.status === "Open").length ?? 0;
 
@@ -230,14 +233,16 @@ export function WorkspaceHome() {
                       <StatusPill status={job.status} />
                     </td>
                     <td className="px-4 py-4 font-semibold">
-                      {job.total_candidates}
+                      {Object.values(
+                        summaryById.get(job.id)?.stage_counts ?? {},
+                      ).reduce((sum, count) => sum + count, 0)}
                     </td>
                     {CANDIDATE_STAGES.map((stage) => (
                       <td
                         key={stage}
                         className="px-3 py-4 text-center text-xs text-stone-600"
                       >
-                        {job[stage.toLowerCase()] ?? 0}
+                        {summaryById.get(job.id)?.stage_counts?.[stage] ?? 0}
                       </td>
                     ))}
                     <td className="px-4 py-4 text-right">

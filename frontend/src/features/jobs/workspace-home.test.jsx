@@ -42,13 +42,6 @@ const job = {
   location: "Remote",
   openings: 2,
   status: "Open",
-  total_candidates: 3,
-  applied: 1,
-  screened: 1,
-  interviewed: 1,
-  selected: 0,
-  joined: 0,
-  rejected: 0,
 };
 
 describe("jobs workspace", () => {
@@ -63,7 +56,13 @@ describe("jobs workspace", () => {
     getJobsSummary.mockResolvedValue({
       items: [
         {
-          ...job,
+          id: job.id,
+          title: job.title,
+          client_name: job.client_name,
+          location: job.location,
+          openings: job.openings,
+          status: job.status,
+          created_at: "2026-01-01T00:00:00Z",
           stage_counts: {
             Applied: 1,
             Screened: 1,
@@ -82,6 +81,7 @@ describe("jobs workspace", () => {
     expect(
       await screen.findByRole("link", { name: "Python Developer" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("3", { selector: "td" })).toBeInTheDocument();
     expect(screen.getAllByText("1", { selector: "td" })).toHaveLength(3);
     expect(
       screen.queryByRole("button", { name: /new job/i }),
@@ -94,12 +94,40 @@ describe("jobs workspace", () => {
   it("filters by status and keeps the previous page data while refreshing", async () => {
     renderWorkspace();
     await screen.findByRole("link", { name: "Python Developer" });
+    fireEvent.change(screen.getByLabelText("Search jobs"), {
+      target: { value: "Python" },
+    });
+    await waitFor(() =>
+      expect(listJobs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: "Python", page: 1 }),
+      ),
+    );
     fireEvent.change(screen.getByLabelText("Filter by job status"), {
       target: { value: "Open" },
     });
     await waitFor(() =>
       expect(listJobs).toHaveBeenLastCalledWith(
-        expect.objectContaining({ status: "Open", page: 1 }),
+        expect.objectContaining({ status: "Open", search: "Python", page: 1 }),
+      ),
+    );
+    expect(
+      screen.getByRole("link", { name: "Python Developer" }),
+    ).toBeInTheDocument();
+  });
+
+  it("requests the next server page and keeps the previous rows visible", async () => {
+    listJobs.mockImplementation(async (params) => ({
+      items: [job],
+      total: 11,
+      page: params.page,
+      page_size: 10,
+    }));
+    renderWorkspace();
+    await screen.findByRole("link", { name: "Python Developer" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(listJobs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, page_size: 10 }),
       ),
     );
     expect(

@@ -18,7 +18,7 @@ export function getMe() {
   return getJson("/auth/me");
 }
 
-/** Lists jobs using the legacy paginated endpoint. */
+/** Lists jobs using the paginated backend endpoint. */
 export function listJobs(params = {}) {
   return getJson("/jobs", params);
 }

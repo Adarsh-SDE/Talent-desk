@@ -1,4 +1,6 @@
 backend/.env
+.env
+!.env.example
 **/__pycache__/
 **/*.py[cod]
 **/.pytest_cache/
@@ -10,3 +12,7 @@ backend/.env
 **/model-cache/
 **/uploads/
 **/*.log
+frontend/playwright-report/
+frontend/test-results/
+playwright-report/
+test-results/

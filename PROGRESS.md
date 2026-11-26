@@ -6,12 +6,12 @@ Each phase is checked before moving on. Live UI/browser behavior is recorded as 
 - [x] Capture recruiter and viewer API responses from the running backend, including auth, list, mutation, validation, permission, history and upload/ingestion outcomes.
 - [x] Add `scripts/check-contract.mjs` and `make contract`; all 21 frontend endpoint operations and four enum sets match live OpenAPI.
 - [x] Complete `docs/integration-notes.md` from observed responses and fix the two discovered backend defects: numeric CTC serialization and candidate delete conflicting with append-only history.
-- [x] Ruff and 41 PostgreSQL tests pass; live API confirmed numeric CTC, delete 204 and preserved history. `node scripts/check-contract.mjs` passes; the `make contract` wrapper could not be invoked because GNU Make is not installed in this Windows environment.
+- [x] Ruff and 41 PostgreSQL tests pass; live API confirmed numeric CTC, delete 204 and preserved history. `node scripts/check-contract.mjs` passes; GNU Make is not installed here. Commit `0048533`.
 
 ## Phase 2 — REST integration
-- [ ] Resolve all REST contract gaps and update realistic MSW/tests.
-- [ ] Verify recruiter and viewer flows; record browser-only gaps honestly.
-- [ ] Commit after relevant checks pass.
+- [x] Resolve REST contract gaps, use realistic job list/summary payloads, normalize expiry handling, and cover filters, pagination, stage refresh, duplicate email and role gating.
+- [x] Playwright passes recruiter create/edit/delete job and candidate, duplicate-email 409, move-stage/history, live upload/worker-ready, streamed chat (mocked), viewer read/chat/write-denial, logout/session restore and tampered-token 401 redirect.
+- [x] Concurrent same-stage DB coverage verifies one success, one clear 409 and one history event; Ruff and 42 PostgreSQL tests pass. Frontend lint, 19 component/API tests, build, formatting and three Playwright tests pass. Commit pending.
 
 ## Phase 3 — Documents and worker
 - [ ] Verify upload, ingestion polling, failure cases and shared volume behavior.

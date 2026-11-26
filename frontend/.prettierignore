@@ -2,5 +2,7 @@ node_modules
 dist
 coverage
 test-results.json
+test-results/
+playwright-report/
 package-lock.json
 src/api/schema.d.ts

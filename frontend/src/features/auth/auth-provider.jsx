@@ -21,7 +21,9 @@ export function AuthProvider({ children, router }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       clearSession();
-      toast.error("Your session has expired. Please sign in again.");
+      toast.error("Your session has expired. Please sign in again.", {
+        id: "session-expired",
+      });
       void router.navigate("/login", { replace: true });
     });
 

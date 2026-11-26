@@ -97,5 +97,10 @@ describe("login", () => {
     renderApp("/jobs");
     expect(await screen.findByLabelText("Work email")).toBeInTheDocument();
     expect(sessionStorage.getItem("talentdesk.access-token")).toBeNull();
+    expect(
+      await screen.findAllByText(
+        "Your session has expired. Please sign in again.",
+      ),
+    ).toHaveLength(1);
   });
 });

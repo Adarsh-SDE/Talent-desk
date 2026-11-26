@@ -73,13 +73,9 @@ export function AppShell() {
           <p className="mt-1 text-xs leading-5 text-stone-500">
             Ask questions about candidates, jobs, and uploaded documents.
           </p>
-          <button
-            type="button"
-            disabled
-            className="mt-3 inline-flex cursor-not-allowed items-center gap-2 text-xs font-semibold text-stone-400"
-          >
-            <Bot size={14} /> Assistant · soon
-          </button>
+          <p className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#367358]">
+            <Bot size={14} /> Assistant is ready below
+          </p>
         </div>
       </aside>
 

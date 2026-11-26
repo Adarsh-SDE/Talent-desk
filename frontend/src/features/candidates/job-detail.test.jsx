@@ -8,6 +8,7 @@ import {
   getJob,
   getJobsSummary,
   listCandidates,
+  moveStage,
 } from "@/api/endpoints";
 import { JobDetail } from "@/features/candidates/job-detail";
 
@@ -135,5 +136,63 @@ describe("job candidate workspace", () => {
       ).toHaveTextContent("A candidate with that email already exists"),
     );
     await waitFor(() => expect(createCandidate).toHaveBeenCalled());
+  });
+
+  it("moves a candidate, refreshes pipeline queries, and shows conflicts clearly", async () => {
+    let currentPerson = { ...person };
+    listCandidates.mockImplementation(async () => ({
+      items: [currentPerson],
+      total: 1,
+      page: 1,
+      page_size: 10,
+    }));
+    moveStage.mockImplementation(async (_id, toStage) => {
+      currentPerson = { ...currentPerson, stage: toStage };
+      return { candidate: currentPerson, event: { id: 9 } };
+    });
+    renderDetail();
+    await screen.findByText("Alice Chen");
+    fireEvent.change(screen.getByLabelText("Move Alice Chen to stage"), {
+      target: { value: "Screened" },
+    });
+    await waitFor(() => expect(moveStage).toHaveBeenCalledWith(4, "Screened"));
+    await waitFor(() => expect(listCandidates).toHaveBeenCalledTimes(2));
+    expect(
+      screen.getByText("Screened", { selector: "span" }),
+    ).toBeInTheDocument();
+  });
+
+  it("applies stage and debounced search filters, then requests the next page", async () => {
+    listCandidates.mockImplementation(async (params) => ({
+      items: [person],
+      total: 11,
+      page: params.page,
+      page_size: 10,
+    }));
+    renderDetail();
+    await screen.findByText("Alice Chen");
+    fireEvent.change(screen.getByLabelText("Search candidates"), {
+      target: { value: "Alice" },
+    });
+    await waitFor(() =>
+      expect(listCandidates).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: "Alice", page: 1 }),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText("Filter stage"), {
+      target: { value: "Applied" },
+    });
+    await waitFor(() =>
+      expect(listCandidates).toHaveBeenLastCalledWith(
+        expect.objectContaining({ stage: "Applied", search: "Alice", page: 1 }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(listCandidates).toHaveBeenLastCalledWith(
+        expect.objectContaining({ stage: "Applied", search: "Alice", page: 2 }),
+      ),
+    );
+    expect(screen.getByText("Alice Chen")).toBeInTheDocument();
   });
 });

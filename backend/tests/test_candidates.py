@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
 import pytest
+from app.core.errors import AppError
 from app.db.models import Candidate, StageEvent, User
 from app.db.session import SessionLocal
 from app.repositories import candidate_repo
@@ -190,6 +191,41 @@ def test_concurrent_moves_keep_stage_event_chain_consistent(db: Session) -> None
     assert db.scalar(select(Candidate.stage).where(Candidate.id == candidate_id)) == events[
         2
     ].to_stage
+
+
+def test_concurrent_same_stage_moves_return_one_clear_conflict(db: Session) -> None:
+    candidate = db.scalar(select(Candidate).where(Candidate.name == "Alice Chen"))
+    assert candidate is not None
+    candidate_id = candidate.id
+    recruiter_id = _recruiter_id(db)
+    start = Barrier(2)
+
+    def move() -> tuple[str, str | None]:
+        with SessionLocal() as session:
+            start.wait(timeout=5)
+            try:
+                candidate_service.move_stage(
+                    session,
+                    candidate_id,
+                    CandidateMoveRequest(to_stage="Screened"),
+                    recruiter_id,
+                )
+                return "moved", None
+            except AppError as error:
+                return "conflict", error.message
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(lambda _: move(), range(2)))
+
+    db.expire_all()
+    assert sorted(status for status, _ in outcomes) == ["conflict", "moved"]
+    assert next(message for status, message in outcomes if status == "conflict") == (
+        "Candidate is already in that stage"
+    )
+    assert db.scalar(select(Candidate.stage).where(Candidate.id == candidate_id)) == "Screened"
+    assert db.scalar(
+        select(func.count(StageEvent.id)).where(StageEvent.candidate_id == candidate_id)
+    ) == 2
 
 
 def test_stage_events_are_append_only(db: Session) -> None:
