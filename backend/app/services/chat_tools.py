@@ -18,7 +18,7 @@ from app.db.models.enums import CandidateStage, JobStatus, UserRole
 from app.db.session import tools_session
 from app.repositories import candidate_repo, tool_repo
 from app.schemas.candidate import CandidateResponse, StageEventResponse
-from app.schemas.chat import Citation, ToolCallRecord
+from app.schemas.chat import Source, ToolCallRecord
 from app.services import embedding_service, job_service
 from app.services.llm_service import LLMToolCall
 
@@ -57,7 +57,7 @@ class DocumentSearchArgs(_Args):
 @dataclass(frozen=True, slots=True)
 class ToolResult:
     data: dict[str, Any]
-    sources: tuple[Citation, ...] = ()
+    sources: tuple[Source, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,17 +101,24 @@ def _search_documents(db: Session, ctx: ToolContext, args: DocumentSearchArgs) -
     vector = embedding_service.embed([args.query])[0]
     rows = tool_repo.search_chunks(db, vector, args.top_k, settings.similarity_threshold)
     sources = tuple(
-        Citation(
+        Source(
+            label=f"[{index}]",
             document_id=chunk.document_id,
             filename=filename,
             page=chunk.page,
-            similarity=round(similarity, 4),
-            excerpt=chunk.content[:400],
+            chunk_index=chunk.chunk_index,
+            snippet=chunk.content[:400],
         )
-        for chunk, filename, similarity in rows
+        for index, (chunk, filename, _similarity) in enumerate(rows, start=1)
     )
+    result = {
+        "matches": [source.model_dump(mode="json") for source in sources],
+        "count": len(sources),
+    }
+    if not sources:
+        result["message"] = "No relevant passages found."
     return ToolResult(
-        {"matches": [source.model_dump(mode="json") for source in sources], "count": len(sources)},
+        result,
         sources=sources,
     )
 

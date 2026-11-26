@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.db.models import Chunk, Document
 from app.db.models.enums import DocumentStatus
@@ -21,13 +21,21 @@ def create(db: Session, filename: str, stored_path: str, uploaded_by: int) -> Do
 
 
 def get(db: Session, document_id: int) -> Document | None:
-    return db.scalar(select(Document).where(Document.id == document_id))
+    return db.scalar(
+        select(Document)
+        .options(selectinload(Document.uploader))
+        .where(Document.id == document_id)
+    )
 
 
 def list_documents(db: Session, page: int, page_size: int) -> tuple[list[Document], int]:
     total = int(db.scalar(select(func.count(Document.id))) or 0)
     rows: Sequence[Document] = db.scalars(
-        select(Document).order_by(Document.id).offset((page - 1) * page_size).limit(page_size)
+        select(Document)
+        .options(selectinload(Document.uploader))
+        .order_by(Document.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     ).all()
     return list(rows), total
 

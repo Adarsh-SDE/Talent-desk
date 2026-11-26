@@ -34,13 +34,15 @@ def register_upload(
     document = document_repo.create(db, filename, stored_path, uploaded_by)
     db.commit()
     try:
-        job_id = queue_service.enqueue_document_ingest(document.id)
+        queue_service.enqueue_document_ingest(document.id)
     except Exception as exc:
         document_repo.mark_failed(db, document, "Could not queue ingestion")
         db.commit()
         raise AppError(503, "queue_unavailable", "Document could not be queued") from exc
     return DocumentUploadResponse(
-        document=DocumentResponse.model_validate(document), job_id=job_id
+        id=document.id,
+        status=document.status,
+        filename=document.filename,
     )
 
 

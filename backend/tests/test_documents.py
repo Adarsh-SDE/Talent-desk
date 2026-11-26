@@ -38,9 +38,8 @@ def test_upload_queues_ingest_and_enforces_role(
     )
     assert response.status_code == 202
     body = response.json()
-    assert body["job_id"] == "rq-123"
-    assert body["document"]["status"] == "pending"
-    stored = db.scalar(select(Document).where(Document.id == body["document"]["id"]))
+    assert body == {"id": body["id"], "status": "pending", "filename": "notes.txt"}
+    stored = db.scalar(select(Document).where(Document.id == body["id"]))
     assert stored is not None
     assert Path(stored.stored_path).exists()
 
@@ -77,7 +76,7 @@ def test_txt_ingestion_stores_384_dimensional_chunks(
         files={"file": ("resume.txt", b"Talent desk recruitment pipeline " * 60, "text/plain")},
         headers=recruiter_headers,
     )
-    document_id = upload.json()["document"]["id"]
+    document_id = upload.json()["id"]
 
     document_worker.ingest_document(document_id)
 
@@ -146,6 +145,7 @@ def test_ingestion_failure_marks_document_failed(
 
 
 def test_list_get_and_delete_document(
+    db: Session,
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
     recruiter_headers: dict[str, str],
@@ -157,13 +157,50 @@ def test_list_get_and_delete_document(
         files={"file": ("delete-me.txt", b"content", "text/plain")},
         headers=recruiter_headers,
     )
-    document_id = upload.json()["document"]["id"]
+    document_id = upload.json()["id"]
+    document_row = db.scalar(select(Document).where(Document.id == document_id))
+    assert document_row is not None
+    stored_path = Path(document_row.stored_path)
+    db.add(
+        Chunk(
+            document_id=document_id,
+            page=1,
+            chunk_index=0,
+            content="An indexed passage.",
+            embedding=_fake_embed(["passage"])[0],
+        )
+    )
+    db.commit()
 
     assert client.get("/api/documents", headers=viewer_headers).json()["total"] == 1
-    assert client.get(f"/api/documents/{document_id}", headers=viewer_headers).status_code == 200
+    document = client.get(f"/api/documents/{document_id}", headers=viewer_headers)
+    assert document.status_code == 200
+    assert document.json()["uploaded_by"] == {
+        "id": 1,
+        "email": RECRUITER_EMAIL,
+    }
     assert (
         client.delete(f"/api/documents/{document_id}", headers=viewer_headers).status_code == 403
     )
     deleted = client.delete(f"/api/documents/{document_id}", headers=recruiter_headers)
     assert deleted.status_code == 204
+    db.expire_all()
+    assert not stored_path.exists()
+    assert db.scalar(select(Chunk.id).where(Chunk.document_id == document_id)) is None
     assert client.get(f"/api/documents/{document_id}", headers=recruiter_headers).status_code == 404
+
+
+def test_chunker_keeps_pages_separate_and_uses_recursive_overlap() -> None:
+    first_page = ("TalentDesk candidates need careful matching. " * 40).strip()
+    second_page = ("Second page contains a different policy. " * 30).strip()
+    chunks = text_service.chunk_pages([first_page, second_page])
+
+    assert chunks
+    assert {chunk.page for chunk in chunks} == {1, 2}
+    assert all(len(chunk.content) <= text_service.CHUNK_SIZE for chunk in chunks)
+    assert [chunk.chunk_index for chunk in chunks if chunk.page == 1] == list(
+        range(sum(chunk.page == 1 for chunk in chunks))
+    )
+    page_one = [chunk.content for chunk in chunks if chunk.page == 1]
+    if len(page_one) > 1:
+        assert page_one[0][-30:] in page_one[1]

@@ -7,7 +7,7 @@ from app.core.errors import AppError
 from app.schemas.chat import (
     ChatRequest,
     ChatResponse,
-    Citation,
+    Source,
     StreamFrame,
     ToolCallRecord,
 )
@@ -26,7 +26,7 @@ MAX_TOOL_ROUNDS = 4
 @dataclass(slots=True)
 class ChatState:
     tool_calls: list[ToolCallRecord] = field(default_factory=list)
-    sources: list[Citation] = field(default_factory=list)
+    sources: list[Source] = field(default_factory=list)
 
     def add(self, execution: chat_tools.ToolExecution) -> None:
         self.tool_calls.append(execution.record)

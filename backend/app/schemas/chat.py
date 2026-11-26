@@ -25,12 +25,13 @@ class ChatRequest(BaseModel):
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)
 
 
-class Citation(BaseModel):
+class Source(BaseModel):
+    label: str
     document_id: int
     filename: str
     page: int
-    similarity: float
-    excerpt: str = Field(max_length=400)
+    chunk_index: int
+    snippet: str = Field(max_length=400)
 
 
 class ToolCallRecord(BaseModel):
@@ -42,7 +43,7 @@ class ToolCallRecord(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     tool_calls: list[ToolCallRecord] = Field(default_factory=list)
-    sources: list[Citation] = Field(default_factory=list)
+    sources: list[Source] = Field(default_factory=list)
 
 
 class StreamFrame(BaseModel):

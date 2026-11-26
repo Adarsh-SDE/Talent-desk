@@ -38,11 +38,11 @@ Legend: **Done** = verified in code or running stack; **Todo** = missing; **Fix*
 
 - [x] PDF/TXT extension and size validation, shared upload volume, pending row, RQ enqueue, worker service.
 - [x] Idempotent ingestion, page-aware PDF/TXT parsing and chunking, fastembed model cache in Docker, cosine search with threshold.
-- [ ] RQ retry/backoff configuration; verify database state handling and worker readiness/dependencies.
-- [ ] Exact upload/document response contract and deletion/chunk cleanup evidence.
-- [ ] Structured citations and explicit no-relevant-passages behavior.
+- [x] RQ retry/backoff configuration; worker runs with scheduler and depends on healthy Redis/database migration.
+- [x] Exact upload/document response contract and deletion/chunk cleanup evidence.
+- [x] Structured citations and explicit no-relevant-passages behavior.
 - [ ] Delimited untrusted retrieved passages and prompt-injection safeguards.
-- [ ] RAG edge-case tests (page boundaries, threshold, failed ingestion).
+- [x] RAG edge-case tests (page boundaries, threshold, failed ingestion).
 
 ## Workstream C — Agent and /chat
 
@@ -88,4 +88,5 @@ Legend: **Done** = verified in code or running stack; **Todo** = missing; **Fix*
 
 ## Workstream history
 
-- Workstream A: complete; Ruff clean and 34 PostgreSQL tests pass. Commit pending.
+- Workstream A: complete; Ruff clean and 34 PostgreSQL tests pass. Commit `16d9fed`.
+- Workstream B: complete; Ruff clean and 36 PostgreSQL tests pass. Commit pending.

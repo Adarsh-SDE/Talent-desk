@@ -164,7 +164,50 @@ def test_document_search_tool_returns_citations(
     assert execution.result.data["count"] == 1
     assert execution.result.sources[0].filename == "policy.txt"
     assert execution.result.sources[0].page == 1
-    assert "remote" in execution.result.sources[0].excerpt
+    assert "remote" in execution.result.sources[0].snippet
+    assert execution.result.sources[0].label == "[1]"
+
+
+def test_document_search_reports_no_relevant_passages(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import settings
+
+    query_vector = [0.5] * 384
+    unrelated_vector = [-0.5] * 384
+    monkeypatch.setattr(embedding_service, "embed", lambda texts: [query_vector for _ in texts])
+    monkeypatch.setattr(settings, "similarity_threshold", 0.99)
+    document = Document(
+        filename="unrelated.txt",
+        stored_path="/tmp/unrelated.txt",
+        uploaded_by=_recruiter_id(db),
+        status=DocumentStatus.READY,
+        page_count=1,
+    )
+    db.add(document)
+    db.flush()
+    db.add(
+        Chunk(
+            document_id=document.id,
+            page=1,
+            chunk_index=0,
+            content="A passage about a different topic.",
+            embedding=unrelated_vector,
+        )
+    )
+    db.commit()
+
+    context = chat_tools.ToolContext(user_id=_recruiter_id(db), role=UserRole.RECRUITER)
+    execution = chat_tools.execute_tool(
+        llm_service.LLMToolCall("1", "search_documents", {"query": "unknown policy"}),
+        context,
+    )
+    assert execution.result.data == {
+        "matches": [],
+        "count": 0,
+        "message": "No relevant passages found.",
+    }
+    assert execution.result.sources == ()
 
 
 def test_tools_database_is_read_only() -> None:

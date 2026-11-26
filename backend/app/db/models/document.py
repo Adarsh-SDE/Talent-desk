@@ -2,10 +2,11 @@ from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.models.enums import DocumentStatus, document_status_db
+from app.db.models.user import User
 
 EMBEDDING_DIM = 384
 
@@ -17,6 +18,7 @@ class Document(Base):
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     stored_path: Mapped[str] = mapped_column(String(500), nullable=False)
     uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    uploader: Mapped[User] = relationship(foreign_keys=[uploaded_by])
     status: Mapped[DocumentStatus] = mapped_column(
         document_status_db, default=DocumentStatus.PENDING, nullable=False, index=True
     )
