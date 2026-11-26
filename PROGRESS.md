@@ -26,12 +26,12 @@ Each phase is checked before moving on. Live UI/browser behavior is recorded as 
 ## Phase 5 — Root setup
 - [x] Add root Compose, environment example, Makefile and setup documentation, including integrated API/docs URLs, separate-stack development, configuration, tests and troubleshooting.
 - [x] Clean-state root Compose startup passed with a freshly copied `.env`; API and frontend became healthy. Swagger UI and OpenAPI returned 200 through `http://localhost:8080`; live contract check passed (21 operations, four enums).
-- [x] Commit after relevant checks pass.
+- [x] Commit `00e1420`.
 
 ## Phase 6 — Automation
-- [ ] Add smoke script, Playwright flows and path-filtered CI.
-- [ ] Run available checks; record external-service limitations.
-- [ ] Commit after relevant checks pass.
+- [x] Add a host-run smoke script for health, auth/roles, job/candidate stage history, TXT ingestion, cleanup, and optional provider-backed chat assertions. Existing Playwright journeys cover recruiter, viewer, upload, tampered auth, and SSE proxy flows. Add path-filtered GitHub Actions jobs for backend PostgreSQL tests, frontend checks, and Compose smoke + browser integration.
+- [x] Smoke passed (chat key absence reported as a skip); backend Compose tests: 42 passed; frontend: lint, 22 Vitest tests, build and formatting passed; fresh root stack Playwright: 4 passed. Root contract check passed. GNU Make is unavailable in this Windows environment; equivalent commands were run directly.
+- [x] Commit after relevant checks pass.
 
 ## Phase 7 — Evaluation and docs
 - [ ] Run the ten eval questions against the live configured provider and preserve verbatim outcomes.
