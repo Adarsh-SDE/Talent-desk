@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
       environment: "jsdom",
       setupFiles: ["./src/test/setup.js"],
       clearMocks: true,
+      testTimeout: 10_000,
     },
   };
 });

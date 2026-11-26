@@ -4,7 +4,7 @@ services:
       context: .
       args:
         VITE_SHOW_DEMO_HINT: ${VITE_SHOW_DEMO_HINT:-false}
-        VITE_MAX_UPLOAD_MB: ${VITE_MAX_UPLOAD_MB:-20}
+        VITE_MAX_UPLOAD_MB: ${VITE_MAX_UPLOAD_MB:-10}
     environment:
       API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:8000}
     extra_hosts:

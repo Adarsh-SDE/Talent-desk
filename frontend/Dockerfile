@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps
 COPY . .
 ARG VITE_SHOW_DEMO_HINT=false
-ARG VITE_MAX_UPLOAD_MB=20
+ARG VITE_MAX_UPLOAD_MB=10
 ENV VITE_SHOW_DEMO_HINT=${VITE_SHOW_DEMO_HINT}
 ENV VITE_MAX_UPLOAD_MB=${VITE_MAX_UPLOAD_MB}
 RUN npm run build

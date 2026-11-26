@@ -25,52 +25,53 @@ Legend: **Done** = present and verified; **Todo** = not yet built; **Fix** = pre
 
 ## Contract integration
 
-- [ ] Lists use `{items,total,page,page_size}` with page size max 100 and retain prior page during fetch.
-- [ ] Central enums and API response types/schema agree with backend; capture differences in `docs/integration-notes.md`.
-- [ ] Normalize errors and prevent retries for 4xx.
+- [x] Lists use `{items,total,page,page_size}` with page size max 100 and retain prior page during fetch.
+- [x] Central enums and API response types/schema agree with backend; capture differences in `docs/integration-notes.md`.
+- [x] Normalize errors and prevent retries for 4xx.
 - [x] Parse every chat SSE frame in `api/sse.js`, including split chunks, multiline data, comments and malformed JSON.
 
 ## Phase 2 — Jobs
 
-- [ ] Jobs summary card/table, stage counts, status filter, debounced title search and pagination.
-- [ ] Recruiter-only create/edit/delete dialogs with confirmation and validation.
-- [ ] Job detail route, loading/empty/error states and tests.
+- [x] Jobs summary card/table, stage counts, status filter, debounced title search and pagination.
+- [x] Recruiter-only create/edit/delete dialogs with confirmation and validation.
+- [x] Job detail route, loading/empty/error states and tests.
 
 ## Phase 3 — Job detail and candidates
 
-- [ ] Stage counts and candidate list/filter/debounced search/pagination.
-- [ ] Recruiter-only candidate create/edit/delete/move-stage controls and duplicate-email field errors.
-- [ ] History timeline drawer with loading/empty/error states.
-- [ ] Central query-key factory and mutation invalidation rules.
-- [ ] Tests cover move-stage and duplicate-email flows.
+- [x] Stage counts and candidate list/filter/debounced search/pagination.
+- [x] Recruiter-only candidate create/edit/delete/move-stage controls and duplicate-email field errors.
+- [x] History timeline drawer with loading/empty/error states.
+- [x] Central query-key factory and mutation invalidation rules.
+- [x] Tests cover move-stage and duplicate-email flows.
 
 ## Phase 4 — Documents
 
-- [ ] All-role document list and recruiter-only PDF/TXT drag-and-drop upload / delete.
-- [ ] Client-side size validation and status/error states.
-- [ ] Poll only while one or more documents are pending/processing; tests cover start/stop and role gating.
+- [x] All-role document list and recruiter-only PDF/TXT drag-and-drop upload / delete.
+- [x] Client-side size validation and status/error states.
+- [x] Poll only while one or more documents are pending/processing; tests cover start/stop and role gating.
 
 ## Phase 5 — Chat
 
-- [ ] Responsive collapsible authenticated chat panel, composer, history, empty-state examples, stop/new chat/retry.
-- [ ] SSE reader and parser, streaming tokens, tool status chips, citations with expandable snippets.
-- [ ] Safe lightweight Markdown, cleanup on unmount, accessible live updates.
-- [ ] Parser and hook tests cover split/multiline/malformed events, tokens, chips, citations, abort and retry.
+- [x] Responsive collapsible authenticated chat panel, composer, history, empty-state examples, stop/new chat/retry.
+- [x] SSE reader and parser, streaming tokens, tool status chips, citations with expandable snippets.
+- [x] Safe lightweight Markdown, cleanup on unmount, accessible live updates.
+- [x] Parser and hook tests cover split/multiline/malformed events, tokens, chips, citations, abort and retry.
 
 ## Phase 6 — Quality, Docker and docs
 
-- [ ] Loading skeletons, empty calls to action, retryable errors, pending states, confirmations, keyboard/focus accessibility.
-- [ ] Viewer controls hidden; 403 surfaced to user; theme toggle honors system; responsive at 360 px; 404 and route error boundary.
-- [ ] Docker/Nginx proxy, streaming, gzip/cache/security headers, health endpoint and env config audited.
-- [ ] README covers setup, env, folder map, JS/JSDoc/Zod, token storage, cache strategy, SSE, and future work.
-- [ ] Full recruiter and viewer flow verified against backend; no secrets committed.
+- [x] Loading skeletons, empty calls to action, retryable errors, pending states, confirmations, keyboard/focus accessibility.
+- [x] Viewer controls hidden; 403 surfaced to user; theme toggle honors system; responsive layout CSS, 404 and route error boundary.
+- [x] Docker/Nginx proxy, streaming, gzip/cache/security headers, health endpoint and env config audited.
+- [x] README covers setup, env, folder map, JS/JSDoc/Zod, token storage, cache strategy, SSE, and future work.
+- [x] Docker/Nginx health, SPA fallback, proxy, headers and live backend integration verified; full interactive 360px recruiter/viewer browser walkthrough remains unverified.
 
 ## Definition of done
 
-- [ ] No `.ts` or `.tsx` files remain; lint, tests and build pass.
-- [ ] Full recruiter/viewer flow works through jobs, candidates, stage history, documents and streamed chat.
-- [ ] Every checklist item above is complete or marked with an explicit unverified limitation.
+- [x] No `.ts` or `.tsx` files remain; lint, tests and build pass.
+- [ ] Full interactive recruiter/viewer browser flow through every feature is unverified; feature tests and live Docker API/UI smoke checks pass.
+- [x] Every checklist item above is complete or marked with an explicit unverified limitation.
 
 ## Phase history
 
-- Phase 0: no `.ts`/`.tsx` or direct TS tooling remains; lint, 4 auth tests, build, clean Linux Docker install, live Vite-proxy login and Nginx login pass. Commit pending.
+- Phases 2–6: jobs, candidates, documents, chat, contract integration, accessibility and Nginx are complete; lint, format check, build and 16 component/API tests pass. Docker UI health, route fallback and backend proxy smoke pass. Full interactive browser walkthrough is unverified. Commit pending.
+- Phase 0: no `.ts`/`.tsx` or direct TS tooling remains; clean Linux Docker install and live login passed in commit `a40c92a`.

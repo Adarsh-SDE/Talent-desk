@@ -1,6 +1,6 @@
 # TalentDesk Frontend
 
-TalentDesk is a recruiter workspace built with React 19, JavaScript and JSDoc, Vite, Tailwind CSS v4, React Router, TanStack Query, and a small fetch-based API client. Forms use React Hook Form and Zod for validation.
+TalentDesk is a recruiter workspace built with React 19, JavaScript and JSDoc, Vite, Tailwind CSS v4, React Router, TanStack Query, and a small fetch-based API client. Forms use Zod validation; authentication uses React Hook Form.
 
 ## Run locally
 
@@ -55,6 +55,42 @@ Role checks hide recruiter controls in the UI. The backend remains responsible f
 
 Feature folders own pages and hooks. TanStack Query manages server state, and Zod validates forms. A central query-key factory supports consistent cache invalidation after mutations.
 
+### Folder map
+
+- `src/app/`: router, providers, auth guards, shell, and route errors.
+- `src/api/`: fetch client, normalized errors, endpoint functions, JSDoc types, and SSE parser.
+- `src/features/auth/`: sign-in and session initialization.
+- `src/features/jobs/`: summary cards, searchable jobs table, and recruiter job actions.
+- `src/features/candidates/`: per-job candidate pipeline, filters, stage actions, and history.
+- `src/features/documents/`: recruiter upload/delete and all-role processing status list.
+- `src/features/chat/`: collapsible assistant panel, stream lifecycle, tool state, and citations.
+- `src/lib/`: frozen shared enums, schemas, query keys, and small hooks/utilities.
+
+### Data and error handling
+
+Lists use `{items,total,page,page_size}` and request page sizes no greater than 100.
+React Query retains existing list data while a new page/filter is loading, avoids
+retrying 4xx responses, and invalidates list/detail keys after writes. Errors are
+normalized to `ApiError`; field-level backend `details` are shown beside the affected
+form field. Upload polling runs every two seconds only while a document is pending or
+processing.
+
+### Assistant stream
+
+The panel posts to `/api/chat` with `stream:true`, reads SSE directly from the
+response body, and handles arbitrary byte boundaries, multiline data, comments, and
+malformed frames. Tool call states and token text are kept in the active conversation;
+citation snippets are expandable. AbortController stops an active stream on stop,
+new conversation, or unmount. Model text is rendered as plain text with a small
+safe bold/code formatter, never as raw HTML.
+
+### Access and responsive behavior
+
+The viewer role sees read-only job, candidate, history, document, and assistant
+features. Recruiter-only actions are hidden in the interface and still enforced by
+the API. Tables scroll horizontally on narrow screens, dialogs stay within the
+viewport, and the workspace theme toggle starts from the system preference.
+
 ```mermaid
 flowchart LR
   Browser --> Router[React Router]
@@ -71,6 +107,7 @@ flowchart LR
 npm run lint
 npm test
 npm run build
+npm run format:check
 ```
 
 ## Assumptions
@@ -79,4 +116,4 @@ npm run build
 - Demo credentials are `recruiter@talentdesk.dev / Recruiter123!` and `viewer@talentdesk.dev / Viewer123!`; showing them in the login page is opt-in.
 - Server data stays in TanStack Query; authentication stays in memory and tab-scoped session storage.
 - Contract differences discovered during implementation are recorded in `docs/integration-notes.md`.
-- With more time, add browser-level accessibility and responsive checks and split production bundles by route.
+- Remaining production work: browser-driven accessibility and responsive audits, refresh-token cookies, and live LLM provider validation with an organization key.

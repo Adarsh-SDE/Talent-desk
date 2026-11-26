@@ -40,3 +40,52 @@ export const jobSummaryResponseSchema = z.object({
     }),
   ),
 });
+
+const changedBySchema = z.object({ id: z.number().int(), email: z.email() });
+export const stageEventSchema = z.object({
+  id: z.number().int(),
+  candidate_id: z.number().int(),
+  from_stage: z.enum(CANDIDATE_STAGES).nullable(),
+  to_stage: z.enum(CANDIDATE_STAGES),
+  changed_by: changedBySchema,
+  created_at: z.iso.datetime(),
+});
+export const stageEventListSchema = z.object({
+  items: z.array(stageEventSchema),
+});
+export const documentSchema = z.object({
+  id: z.number().int(),
+  filename: z.string(),
+  status: z.enum(["pending", "processing", "ready", "failed"]),
+  error: z.string().nullable(),
+  page_count: z.number().int().nullable(),
+  created_at: z.iso.datetime(),
+  uploaded_by: changedBySchema,
+});
+export const pageSchema = (itemSchema) =>
+  z.object({
+    items: z.array(itemSchema),
+    total: z.number().int(),
+    page: z.number().int(),
+    page_size: z.number().int(),
+  });
+export const chatResponseSchema = z.object({
+  answer: z.string(),
+  sources: z.array(
+    z.object({
+      label: z.string(),
+      document_id: z.number().int(),
+      filename: z.string(),
+      page: z.number().int(),
+      chunk_index: z.number().int(),
+      snippet: z.string(),
+    }),
+  ),
+  tool_calls: z.array(
+    z.object({
+      name: z.string(),
+      args: z.record(z.string(), z.unknown()),
+      status: z.enum(["done", "error"]),
+    }),
+  ),
+});

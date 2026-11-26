@@ -4,12 +4,32 @@ import {
   FileText,
   LogOut,
   Sparkles,
+  Moon,
+  Sun,
 } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
+const ChatPanel = lazy(() =>
+  import("@/features/chat/chat-panel").then((module) => ({
+    default: module.ChatPanel,
+  })),
+);
 export function AppShell() {
   const { user, logout } = useAuth();
+  const [theme, setTheme] = useState(
+    () =>
+      localStorage.getItem("talentdesk.theme") ||
+      (typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"),
+  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("talentdesk.theme", theme);
+  }, [theme]);
   return (
     <div className="min-h-svh bg-[#f7f8f5] text-[#17231f]">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col border-r border-stone-200/80 bg-white px-5 py-6 lg:flex">
@@ -51,7 +71,7 @@ export function AppShell() {
           </div>
           <p className="text-sm font-semibold">A helpful hand</p>
           <p className="mt-1 text-xs leading-5 text-stone-500">
-            Your AI hiring assistant is coming soon.
+            Ask questions about candidates, jobs, and uploaded documents.
           </p>
           <button
             type="button"
@@ -97,6 +117,18 @@ export function AppShell() {
             </NavLink>
           </nav>
           <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              className="size-9 min-h-9 px-0"
+              onClick={() =>
+                setTheme((value) => (value === "dark" ? "light" : "dark"))
+              }
+            >
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            </Button>
             {user && (
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-semibold text-stone-700">
@@ -130,6 +162,9 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <Suspense fallback={null}>
+        <ChatPanel />
+      </Suspense>
     </div>
   );
 }

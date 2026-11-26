@@ -20,6 +20,56 @@
 * {
   box-sizing: border-box;
 }
+
+:root[data-theme="dark"] {
+  color: #e9f0eb;
+  background: #121a17;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .bg-\[\#f7f8f5\] {
+  background-color: #121a17 !important;
+  color: #e9f0eb;
+}
+:root[data-theme="dark"] .bg-white {
+  background-color: #1a2520 !important;
+}
+:root[data-theme="dark"] .bg-stone-50,
+:root[data-theme="dark"] .bg-stone-50\/80,
+:root[data-theme="dark"] .bg-stone-50\/60,
+:root[data-theme="dark"] .bg-stone-100 {
+  background-color: #24312b !important;
+}
+:root[data-theme="dark"] .text-stone-900,
+:root[data-theme="dark"] .text-stone-800,
+:root[data-theme="dark"] .text-stone-700 {
+  color: #e9f0eb !important;
+}
+:root[data-theme="dark"] .text-stone-600,
+:root[data-theme="dark"] .text-stone-500 {
+  color: #b7c5bc !important;
+}
+:root[data-theme="dark"] .border-stone-100,
+:root[data-theme="dark"] .border-stone-200,
+:root[data-theme="dark"] .border-stone-200\/80,
+:root[data-theme="dark"] .border-stone-300 {
+  border-color: #34443a !important;
+}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  color-scheme: dark;
+  background-color: #1a2520;
+  color: #e9f0eb;
+}
+:root[data-theme="dark"] .bg-emerald-50 {
+  background-color: #18352a !important;
+}
+:root[data-theme="dark"] .text-emerald-900,
+:root[data-theme="dark"] .text-emerald-800 {
+  color: #9fd6b7 !important;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
