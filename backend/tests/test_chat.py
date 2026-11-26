@@ -45,7 +45,9 @@ def test_chat_runs_typed_tool_and_returns_answer(
             llm_service.AssistantTurn(
                 text="",
                 tool_calls=(
-                    llm_service.LLMToolCall("call-1", "get_job_summary", {"status": "Open"}),
+                    llm_service.LLMToolCall(
+                        "call-1", "job_summary", {"job_title": "Python Developer"}
+                    ),
                 ),
             ),
             llm_service.AssistantTurn(text="There are 2 open jobs."),
@@ -54,13 +56,16 @@ def test_chat_runs_typed_tool_and_returns_answer(
     monkeypatch.setattr(chat_service, "get_client", lambda: fake)
 
     response = client.post(
-        "/api/chat", json={"message": "How many open jobs are there?"}, headers=recruiter_headers
+        "/api/chat",
+        json={"message": "Summarize Python Developer", "stream": False},
+        headers=recruiter_headers,
     )
     assert response.status_code == 200
     body = response.json()
     assert body["answer"] == "There are 2 open jobs."
-    assert [call["name"] for call in body["tool_calls"]] == ["get_job_summary"]
-    assert body["tool_calls"][0]["result"]["count"] == 2
+    assert [call["name"] for call in body["tool_calls"]] == ["job_summary"]
+    assert body["tool_calls"][0]["status"] == "done"
+    assert body["tool_calls"][0]["args"]["job_title"] == "Python Developer"
     assert body["sources"] == []
 
 
@@ -71,7 +76,11 @@ def test_chat_stream_emits_tool_token_and_done_frames(
         [
             llm_service.AssistantTurn(
                 text="",
-                tool_calls=(llm_service.LLMToolCall("call-1", "get_job_summary", {}),),
+                tool_calls=(
+                    llm_service.LLMToolCall(
+                        "call-1", "job_summary", {"job_title": "Python Developer"}
+                    ),
+                ),
             ),
             llm_service.AssistantTurn(text="ignored"),
         ],
@@ -81,19 +90,29 @@ def test_chat_stream_emits_tool_token_and_done_frames(
 
     with client.stream(
         "POST",
-        "/api/chat/stream",
-        json={"message": "List the jobs"},
+        "/api/chat",
+        json={"message": "Summarize the job", "stream": True},
         headers=recruiter_headers,
     ) as response:
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
         payload = response.read().decode()
 
-    assert "event: tool" in payload
+    assert '"status": "running"' in payload
+    assert '"status": "done"' in payload
+    assert "event: tool_call" in payload
     assert "event: token" in payload
-    assert '"delta": "Three ' in payload
+    assert '"text": "Three ' in payload
     assert "event: done" in payload
-    assert "Three jobs." in payload
+    assert '"text": "jobs."' in payload
+    events = [frame.splitlines()[0] for frame in payload.strip().split("\n\n")]
+    assert events == [
+        "event: tool_call",
+        "event: tool_call",
+        "event: token",
+        "event: token",
+        "event: done",
+    ]
 
 
 def test_chat_requires_auth_and_validates_history(
@@ -123,9 +142,42 @@ def test_tool_rejects_sql_free_form_filters_and_unauthorized_context() -> None:
 
     forbidden_ctx = chat_tools.ToolContext(user_id=0, role=UserRole.VIEWER)
     forbidden = chat_tools.execute_tool(
-        llm_service.LLMToolCall("3", "get_job_summary", {}), forbidden_ctx
+        llm_service.LLMToolCall(
+            "3", "job_summary", {"job_title": "Python Developer"}
+        ),
+        forbidden_ctx,
     )
     assert forbidden.result.data["error"]["code"] == "tool_forbidden"
+
+
+def test_chat_tool_registry_and_exact_title_disambiguation() -> None:
+    assert set(chat_tools.TOOL_ARGS) == {
+        "count_candidates",
+        "list_candidates",
+        "job_summary",
+        "search_documents",
+    }
+    ctx = chat_tools.ToolContext(user_id=1, role=UserRole.RECRUITER)
+    exact = chat_tools.execute_tool(
+        llm_service.LLMToolCall(
+            "exact", "count_candidates", {"job_title": "python developer", "stage": "Applied"}
+        ),
+        ctx,
+    )
+    assert exact.result.data == {
+        "job_title": "Python Developer",
+        "stage": "Applied",
+        "count": 1,
+    }
+    missing = chat_tools.execute_tool(
+        llm_service.LLMToolCall(
+            "missing", "job_summary", {"job_title": "Python Developr"}
+        ),
+        ctx,
+    )
+    assert missing.record.status == "error"
+    assert "Did you mean: Python Developer?" in missing.result.data["error"]["message"]
+    assert missing.result.data["error"]["suggestions"] == ["Python Developer"]
 
 
 def test_document_search_tool_returns_citations(
@@ -212,5 +264,21 @@ def test_document_search_reports_no_relevant_passages(
 
 def test_tools_database_is_read_only() -> None:
     assert "talentdesk_ro" in str(ToolsSessionLocal.kw["bind"].url)
-    with tools_session() as db, pytest.raises(DBAPIError):
-        db.execute(text("INSERT INTO jobs (title, client_name) VALUES ('x', 'y')"))
+    with tools_session() as db:
+        role = db.execute(
+            text(
+                "SELECT rolsuper, rolcreatedb, rolcreaterole, rolinherit "
+                "FROM pg_roles WHERE rolname = current_user"
+            )
+        ).one()
+        assert tuple(role) == (False, False, False, False)
+        memberships = db.scalar(
+            text(
+                "SELECT count(*) FROM pg_auth_members m "
+                "JOIN pg_roles r ON r.oid = m.member "
+                "WHERE r.rolname = current_user"
+            )
+        )
+        assert memberships == 0
+        with pytest.raises(DBAPIError):
+            db.execute(text("INSERT INTO jobs (title, client_name) VALUES ('x', 'y')"))

@@ -51,9 +51,9 @@ def summary_from_row(row: CountRow) -> JobSummary:
 
 
 def list_jobs(
-    db: Session, status: JobStatus | None, page: int, page_size: int
+    db: Session, status: JobStatus | None, search: str | None, page: int, page_size: int
 ) -> Paginated[JobSummary]:
-    rows = job_repo.list_summaries(db, status)
+    rows = job_repo.list_summaries(db, status, search)
     start = (page - 1) * page_size
     selected = rows[start : start + page_size]
     return Paginated(

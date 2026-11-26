@@ -8,7 +8,7 @@ FastAPI backend for a recruitment tracker with job/candidate management, PDF/TXT
 - Jobs CRUD with a single grouped query for candidate stage counts.
 - Candidates CRUD, search/filtering, and atomic `move-stage` using `SELECT ... FOR UPDATE` plus append-only history events.
 - Document upload, RQ background ingestion, deterministic chunking, local `fastembed` embeddings (384 dimensions), and pgvector similarity search.
-- Chat assistant with both JSON and SSE endpoints, direct Groq/Gemini function calling, typed read-only tools, and cited document passages.
+- Chat assistant with JSON and SSE modes on one `/api/chat` endpoint, direct Groq/Gemini function calling, typed read-only tools, and cited document passages.
 - Alembic migrations, PostgreSQL 16 + pgvector, Redis, RQ worker, health checks, structured error envelopes, and OpenAPI docs.
 - Deterministic eval harness, HTTP smoke check, Makefile, and Docker Compose stack.
 
@@ -52,8 +52,9 @@ All routes are under `/api`.
 | --- | --- | --- | --- |
 | POST | `/auth/login` | public | OAuth2 form login; returns a bearer token |
 | GET | `/auth/me` | authenticated | Current user |
-| GET | `/health` | authenticated | PostgreSQL and Redis connectivity |
-| GET, POST | `/jobs` | read / recruiter | Job list with counts / create job |
+| GET | `/health` | public | PostgreSQL and Redis connectivity |
+| GET, POST | `/jobs` | read / recruiter | Paginated/searchable job list with counts / create job |
+| GET | `/jobs/summary` | authenticated | Stage counts with status and title search filters |
 | GET, PATCH, DELETE | `/jobs/{id}` | read / recruiter | Job detail, update, delete |
 | GET, POST | `/candidates` | read / recruiter | Candidate list / create |
 | GET, PATCH, DELETE | `/candidates/{id}` | read / recruiter | Candidate detail, update, delete |
@@ -61,27 +62,29 @@ All routes are under `/api`.
 | POST | `/candidates/{id}/move-stage` | recruiter | Atomic stage transition + one history event |
 | POST, GET | `/documents` | upload: recruiter | Upload PDF/TXT / list documents |
 | GET, DELETE | `/documents/{id}` | read / recruiter | Ingestion status / delete |
-| POST | `/chat` | authenticated | JSON answer with `tool_calls` and `sources` |
-| POST | `/chat/stream` | authenticated | SSE stream |
+| POST | `/chat` | authenticated | JSON answer or SSE stream, selected by `stream` |
 
 Stage changes are intentionally rejected on `PATCH /candidates/{id}`; use `move-stage` so every transition is recorded.
 
-### SSE frame format
+### Chat stream format
 
-`/api/chat/stream` emits `text/event-stream` frames:
+`POST /api/chat` with `{"message":"...","stream":true}` emits `text/event-stream`:
 
 ```text
-event: tool
-data: {"name":"get_job_summary","arguments":{},"result":{"count":3}}
+event: tool_call
+data: {"id":"call-1","name":"job_summary","status":"running"}
 
 event: token
-data: {"delta":"There are "}
+data: {"text":"There are "}
+
+event: sources
+data: {"sources":[]}
 
 event: done
-data: {"answer":"...","tool_calls":[],"sources":[]}
+data: {}
 ```
 
-`error` frames carry `{"code":"...","message":"..."}`. Tool frames are emitted before tokens because tool resolution completes before the final answer is streamed.
+`tool_call` emits a second frame with `status` set to `done` or `error`. `sources` is omitted unless document search was used. An `error` frame carries `{"code":"...","message":"..."}`. Send `stream:false` for JSON.
 
 ## Architecture
 
@@ -105,7 +108,7 @@ Key design choices:
 
 ### Assistant tools
 
-Available tools: `get_job_summary`, `list_candidates`, `get_candidate_history`, and `search_documents`.
+Available tools: `count_candidates`, `list_candidates`, `job_summary`, and `search_documents`.
 
 Safety properties:
 
@@ -113,7 +116,9 @@ Safety properties:
 - Unknown tool names, invalid arguments, and authorization failures return structured tool errors.
 - Every tool re-checks the authenticated user context internally.
 - All tool queries use `TOOLS_DATABASE_URL` with the `talentdesk_ro` role and `SET TRANSACTION READ ONLY`.
-- Documents above `SIMILARITY_THRESHOLD` are returned as citations with filename, page, similarity, and excerpt.
+- The role is `NOINHERIT`, has no memberships or elevated role flags, and receives SELECT grants only.
+- Job titles resolve with case-insensitive exact matching; uncertain titles return suggestions instead of an assumed job.
+- Candidate listing is capped at 25. Retrieved passages are marked as untrusted; citations include filename, page, chunk, and excerpt.
 
 ## Configuration
 
@@ -136,7 +141,7 @@ Copy `.env.example` to `.env`. Values in the example are development-only.
 | `MAX_UPLOAD_MB` | Upload size limit |
 | `SEED_ON_START` | Whether `migrate` inserts idempotent demo data |
 | `CORS_ORIGINS` | Comma-separated frontend origins |
-| `LLM_TIMEOUT_SECONDS` | Optional Groq request timeout |
+| `LLM_TIMEOUT_SECONDS` | Per-request timeout for the configured LLM provider |
 | `EMBED_CACHE_DIR` | Optional local model cache path |
 
 No `.env` or secret values are committed. The embedding model is pre-downloaded during the Docker build.
@@ -145,15 +150,15 @@ No `.env` or secret values are committed. The embedding model is pre-downloaded 
 
 ```bash
 make test        # Ruff + pytest on real PostgreSQL + pgvector; LLM calls mocked
-make eval-mock   # Recreate the test DB and run 4 deterministic assistant cases
-make eval-live   # Same cases through the configured live LLM provider
+make eval-mock   # Recreate the test DB and run 10 deterministic assistant cases
+make eval-live   # Same 10 cases through the configured live LLM provider
 make smoke       # Docs, OpenAPI, auth, health, and read endpoints on localhost:8000
 make reset       # Destructive: stop containers and delete database volumes
 ```
 
-See `eval.md` for metrics, case definitions, and safety checks. Tests recreate a separate `talentdesk_test` database; they never use SQLite.
+See `evals/cases.json` for the cases and intentionally blank `actual_answer` review fields. Tests recreate a separate `talentdesk_test` database; they never use SQLite.
 
-Latest local verification: Ruff passed, `29 passed` pytest, `4/4` mocked evals, and all smoke checks passed.
+Latest local verification is recorded in `PROGRESS.md`. Tests run against PostgreSQL + pgvector and mock the LLM unless explicitly run in live eval mode.
 
 ## Assumptions
 
@@ -163,9 +168,28 @@ Latest local verification: Ruff passed, `29 passed` pytest, `4/4` mocked evals, 
 - The default LLM model is a Groq tool-calling model; both provider adapters use direct SDKs.
 - Docker Compose with the pinned pgvector image is the supported runtime.
 
+## Security and tradeoffs
+
+- API writes require recruiter role checks. Bearer tokens are stateless, so logout
+  removes the client token; immediate revocation needs a denylist or short-lived
+  refresh-token flow.
+- Demo accounts and Compose passwords are for local development. Production needs
+  managed secrets, TLS, strict CORS, backups, and rate limits.
+- The assistant has no mutation tools. Typed tool handlers query through a database
+  role that cannot inherit write grants.
+- Uploaded files live on a shared local Docker volume and are validated by extension
+  and size. Production should use private object storage and malware scanning.
+
+## Future work
+
+- Add refresh-token rotation and administrator-managed user provisioning.
+- Add per-user LLM rate limits, observability dashboards, and provider cost controls.
+- Move uploads to private object storage and scale RQ workers independently.
+- Run integration checks in a disposable Compose environment in CI.
+
 ## Unverified
 
 - Live Groq/Gemini requests were not executed because no real API key/network path was available; provider adapters are import-checked and exercised only with mocked LLM responses.
 - Live SSE token streaming was verified with a fake client; real provider chunking was not observed end to end.
-- Frontend integration was outside this backend scope and was not tested.
+- Live provider calls need a valid Groq or Gemini key; mocked tests do not establish provider availability.
 - Production concerns such as TLS termination, secret management, rate limiting, external object storage, and horizontal worker scaling are not implemented.

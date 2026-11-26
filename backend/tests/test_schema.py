@@ -20,6 +20,8 @@ def test_seed_is_idempotent(db: Session) -> None:
     }
     assert before == after
     assert before["candidates"] == 15
+    notice_days = set(db.scalars(select(Candidate.notice_days)).all())
+    assert {0, 5, 15, 30, 90} <= notice_days
 
 
 def test_required_indexes_exist(db: Session) -> None:

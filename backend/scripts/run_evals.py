@@ -91,7 +91,7 @@ def _run_case(case: dict[str, Any], ctx: chat_tools.ToolContext, mode: str) -> d
 
     actual_tools = [call.name for call in response.tool_calls]
     expected_tools = [item["name"] for item in case["tool_calls"]]
-    tool_errors = [call.result for call in response.tool_calls if "error" in call.result]
+    tool_errors = [call.name for call in response.tool_calls if call.status == "error"]
     phrase = str(case.get("answer_contains", "")).lower()
     passed = (
         actual_tools == expected_tools

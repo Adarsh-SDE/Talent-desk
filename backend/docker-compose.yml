@@ -52,6 +52,8 @@ services:
       DATABASE_URL: postgresql+psycopg://talentdesk:talentdesk@db:5432/talentdesk
       TOOLS_DATABASE_URL: postgresql+psycopg://talentdesk_ro:ro_password@db:5432/talentdesk
       REDIS_URL: redis://redis:6379/0
+      # Match the named volume mounted below, regardless of a host .env path.
+      UPLOAD_DIR: /app/uploads
       TEST_DATABASE_URL: postgresql+psycopg://talentdesk:talentdesk@db:5432/talentdesk_test
     ports:
       - "8000:8000"
@@ -82,6 +84,7 @@ services:
       DATABASE_URL: postgresql+psycopg://talentdesk:talentdesk@db:5432/talentdesk
       TOOLS_DATABASE_URL: postgresql+psycopg://talentdesk_ro:ro_password@db:5432/talentdesk
       REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/uploads
     command:
       ["rq", "worker", "documents", "--url", "redis://redis:6379/0", "--with-scheduler"]
     volumes:

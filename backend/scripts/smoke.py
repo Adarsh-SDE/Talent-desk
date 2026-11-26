@@ -58,7 +58,11 @@ def main() -> None:
     status, spec = request("GET", "/api/openapi.json")
     paths = spec.get("paths", {}) if isinstance(spec, dict) else {}
     checks["openapi"] = status == 200 and all(
-        path in paths for path in ("/api/chat", "/api/chat/stream", "/api/jobs", "/api/candidates")
+        path in paths for path in ("/api/chat", "/api/jobs", "/api/candidates")
+    )
+    chat_post = paths.get("/api/chat", {}).get("post", {})
+    checks["chat_sse_documented"] = "text/event-stream" in (
+        chat_post.get("responses", {}).get("200", {}).get("content", {})
     )
     status, login = request(
         "POST",

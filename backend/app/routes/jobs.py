@@ -52,12 +52,13 @@ def create_job(
 )
 def list_jobs(
     status: JobStatus | None = Query(default=None),
+    search: str | None = Query(default=None, max_length=100),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Paginated[JobSummary]:
-    return job_service.list_jobs(db, status, page, page_size)
+    return job_service.list_jobs(db, status, search, page, page_size)
 
 
 @router.get(

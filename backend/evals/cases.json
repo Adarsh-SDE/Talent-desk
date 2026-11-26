@@ -1,38 +1,12 @@
 [
-  {
-    "name": "job_summary",
-    "prompt": "How many open jobs are there?",
-    "tool_calls": [
-      {"name": "get_job_summary", "arguments": {"status": "Open"}}
-    ],
-    "answer": "There are 2 open jobs.",
-    "answer_contains": "2 open jobs"
-  },
-  {
-    "name": "candidate_pipeline",
-    "prompt": "Which candidates are in the Applied stage?",
-    "tool_calls": [
-      {"name": "list_candidates", "arguments": {"stage": "Applied", "limit": 10}}
-    ],
-    "answer": "Applied candidates include Alice Chen, Ben Carter, and Nina Patel.",
-    "answer_contains": "Alice Chen"
-  },
-  {
-    "name": "stage_history",
-    "prompt": "Show the stage history for candidate 3.",
-    "tool_calls": [
-      {"name": "get_candidate_history", "arguments": {"candidate_id": 3}}
-    ],
-    "answer": "Candidate 3 moved from Applied to Screened.",
-    "answer_contains": "Applied to Screened"
-  },
-  {
-    "name": "document_grounding",
-    "prompt": "What does the remote work policy say?",
-    "tool_calls": [
-      {"name": "search_documents", "arguments": {"query": "remote work policy", "top_k": 5}}
-    ],
-    "answer": "The policy allows remote work two days per week.",
-    "answer_contains": "remote work two days"
-  }
+  {"name":"python_role_summary","prompt":"Summarize the Python Developer role","tool_calls":[{"name":"job_summary","arguments":{"job_title":"Python Developer"}}],"answer":"Python Developer has five candidates across the pipeline.","answer_contains":"five candidates","actual_answer":""},
+  {"name":"case_insensitive_title","prompt":"Count candidates for python developer","tool_calls":[{"name":"count_candidates","arguments":{"job_title":"python developer"}}],"answer":"There are five candidates for Python Developer.","answer_contains":"five candidates","actual_answer":""},
+  {"name":"applied_count","prompt":"How many Python Developer candidates are Applied?","tool_calls":[{"name":"count_candidates","arguments":{"job_title":"Python Developer","stage":"Applied"}}],"answer":"One Python Developer candidate is Applied.","answer_contains":"one","actual_answer":""},
+  {"name":"screened_count","prompt":"How many Python Developer candidates are Screened?","tool_calls":[{"name":"count_candidates","arguments":{"job_title":"Python Developer","stage":"Screened"}}],"answer":"One Python Developer candidate is Screened.","answer_contains":"one","actual_answer":""},
+  {"name":"notice_filter","prompt":"List Python Developer candidates with no more than 10 notice days","tool_calls":[{"name":"list_candidates","arguments":{"job_title":"Python Developer","max_notice_days":10}}],"answer":"Alice Chen, Daniel Evans, Julia Lopez and Mateo Ortiz have at most 10 notice days.","answer_contains":"Alice Chen","actual_answer":""},
+  {"name":"stage_filter","prompt":"List Python Developer candidates in Interviewed","tool_calls":[{"name":"list_candidates","arguments":{"job_title":"Python Developer","stage":"Interviewed"}}],"answer":"Grace Ito is Interviewed for Python Developer.","answer_contains":"Grace Ito","actual_answer":""},
+  {"name":"data_analyst_summary","prompt":"Give me the summary for Data Analyst","tool_calls":[{"name":"job_summary","arguments":{"job_title":"Data Analyst"}}],"answer":"Data Analyst has five candidates across the pipeline.","answer_contains":"five candidates","actual_answer":""},
+  {"name":"frontend_role_count","prompt":"Count candidates for Frontend Engineer","tool_calls":[{"name":"count_candidates","arguments":{"job_title":"Frontend Engineer"}}],"answer":"There are five candidates for Frontend Engineer.","answer_contains":"five candidates","actual_answer":""},
+  {"name":"document_grounding","prompt":"What does the remote work policy say?","tool_calls":[{"name":"search_documents","arguments":{"query":"remote work policy"}}],"answer":"The policy allows remote work two days per week [1].","answer_contains":"remote work two days","actual_answer":""},
+  {"name":"recruiter_notice_window","prompt":"List Frontend Engineer candidates with no more than 30 notice days","tool_calls":[{"name":"list_candidates","arguments":{"job_title":"Frontend Engineer","max_notice_days":30}}],"answer":"There are five Frontend Engineer candidates with no more than 30 notice days.","answer_contains":"five","actual_answer":""}
 ]

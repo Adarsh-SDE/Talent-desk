@@ -25,6 +25,11 @@ def test_create_job_and_enforce_recruiter_role(
     denied = client.post("/api/jobs", json=payload, headers=viewer_headers)
     assert denied.status_code == 403
     assert denied.json()["error"]["code"] == "forbidden"
+    job_id = body["id"]
+    assert client.patch(
+        f"/api/jobs/{job_id}", json={"status": "Closed"}, headers=viewer_headers
+    ).status_code == 403
+    assert client.delete(f"/api/jobs/{job_id}", headers=viewer_headers).status_code == 403
 
 
 def test_list_jobs_uses_one_grouped_summary(
@@ -96,3 +101,17 @@ def test_pinned_job_summary_contract(
         "Joined",
         "Rejected",
     }
+
+
+def test_paginated_jobs_support_case_insensitive_search(
+    client: TestClient, recruiter_headers: dict[str, str]
+) -> None:
+    response = client.get(
+        "/api/jobs?search=python&page=1&page_size=1", headers=recruiter_headers
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 1
+    assert body["page"] == 1
+    assert body["page_size"] == 1
+    assert body["items"][0]["title"] == "Python Developer"

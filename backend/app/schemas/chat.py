@@ -23,6 +23,7 @@ class ChatRequest(BaseModel):
         min_length=1, max_length=2000, examples=["How many candidates are Applied?"]
     )
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)
+    stream: bool = True
 
 
 class Source(BaseModel):
@@ -36,8 +37,8 @@ class Source(BaseModel):
 
 class ToolCallRecord(BaseModel):
     name: str
-    arguments: dict[str, Any]
-    result: dict[str, Any]
+    args: dict[str, Any]
+    status: Literal["done", "error"]
 
 
 class ChatResponse(BaseModel):
@@ -47,5 +48,5 @@ class ChatResponse(BaseModel):
 
 
 class StreamFrame(BaseModel):
-    event: Literal["token", "tool", "done", "error"]
+    event: Literal["token", "tool_call", "sources", "done", "error"]
     data: dict[str, Any]

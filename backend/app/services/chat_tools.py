@@ -5,8 +5,10 @@ through the separate SELECT-only database session. No tool accepts SQL or
 free-form database filters.
 """
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -14,15 +16,17 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import AppError
-from app.db.models.enums import CandidateStage, JobStatus, UserRole
+from app.db.models import Job
+from app.db.models.enums import CandidateStage, UserRole
 from app.db.session import tools_session
-from app.repositories import candidate_repo, tool_repo
-from app.schemas.candidate import CandidateResponse, StageEventResponse
+from app.repositories import tool_repo
+from app.schemas.candidate import CandidateResponse
 from app.schemas.chat import Source, ToolCallRecord
 from app.services import embedding_service, job_service
 from app.services.llm_service import LLMToolCall
 
 READ_ROLES = frozenset({UserRole.RECRUITER, UserRole.VIEWER})
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,18 +39,19 @@ class _Args(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class JobSummaryArgs(_Args):
-    status: JobStatus | None = None
+class CandidateCountArgs(_Args):
+    job_title: str = Field(min_length=1, max_length=200)
+    stage: CandidateStage | None = None
 
 
 class CandidateListArgs(_Args):
-    job_id: int | None = Field(default=None, gt=0)
+    job_title: str = Field(min_length=1, max_length=200)
     stage: CandidateStage | None = None
-    limit: int = Field(default=10, ge=1, le=20)
+    max_notice_days: int | None = Field(default=None, ge=0, le=365)
 
 
-class CandidateHistoryArgs(_Args):
-    candidate_id: int = Field(gt=0)
+class JobSummaryArgs(_Args):
+    job_title: str = Field(min_length=1, max_length=200)
 
 
 class DocumentSearchArgs(_Args):
@@ -71,29 +76,65 @@ def authorize(ctx: ToolContext, allowed_roles: frozenset[UserRole]) -> None:
         raise AppError(403, "tool_forbidden", "This tool is not available for the current user")
 
 
-def _job_summary(db: Session, ctx: ToolContext, args: JobSummaryArgs) -> ToolResult:
+def _resolve_job(db: Session, title: str) -> Job | ToolResult:
+    matches = tool_repo.jobs_by_title(db, title)
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        suggestions = [job.title for job in matches[:5]]
+        message = (
+            f"Job title is ambiguous. Did you mean: {', '.join(suggestions)}? "
+            "Please select one; no job was assumed."
+        )
+        code = "job_title_ambiguous"
+    else:
+        suggestions = [job.title for job in tool_repo.suggest_jobs_by_title(db, title)]
+        choices = f" Did you mean: {', '.join(suggestions)}?" if suggestions else ""
+        message = f"Job title not found.{choices} Please provide the exact title."
+        code = "job_not_found"
+    return ToolResult(
+        {"error": {"code": code, "message": message, "suggestions": suggestions}}
+    )
+
+
+def _count_candidates(db: Session, ctx: ToolContext, args: CandidateCountArgs) -> ToolResult:
     authorize(ctx, READ_ROLES)
-    rows = tool_repo.job_summaries(db, args.status)
-    jobs = [job_service.summary_from_row(row).model_dump(mode="json") for row in rows]
-    return ToolResult({"jobs": jobs, "count": len(jobs)})
+    job = _resolve_job(db, args.job_title)
+    if isinstance(job, ToolResult):
+        return job
+    return ToolResult(
+        {
+            "job_title": job.title,
+            "stage": args.stage.value if args.stage else None,
+            "count": tool_repo.count_candidates(db, job.id, args.stage),
+        }
+    )
 
 
 def _list_candidates(db: Session, ctx: ToolContext, args: CandidateListArgs) -> ToolResult:
     authorize(ctx, READ_ROLES)
-    rows, total = tool_repo.candidates(db, args.job_id, args.stage, args.limit)
+    job = _resolve_job(db, args.job_title)
+    if isinstance(job, ToolResult):
+        return job
+    rows = tool_repo.candidates_by_job_title(db, job.id, args.stage, args.max_notice_days)
     candidates = [CandidateResponse.model_validate(row).model_dump(mode="json") for row in rows]
-    return ToolResult({"candidates": candidates, "total": total, "returned": len(candidates)})
+    return ToolResult(
+        {
+            "job_title": job.title,
+            "candidates": candidates,
+            "returned": len(candidates),
+            "limit": 25,
+        }
+    )
 
 
-def _candidate_history(db: Session, ctx: ToolContext, args: CandidateHistoryArgs) -> ToolResult:
+def _job_summary(db: Session, ctx: ToolContext, args: JobSummaryArgs) -> ToolResult:
     authorize(ctx, READ_ROLES)
-    if candidate_repo.get(db, args.candidate_id) is None:
-        raise AppError(404, "candidate_not_found", "Candidate does not exist")
-    events = [
-        StageEventResponse.model_validate(event).model_dump(mode="json")
-        for event in tool_repo.candidate_events(db, args.candidate_id)
-    ]
-    return ToolResult({"events": events, "count": len(events)})
+    job = _resolve_job(db, args.job_title)
+    if isinstance(job, ToolResult):
+        return job
+    row = next(row for row in tool_repo.job_summaries(db, None) if row[0].id == job.id)
+    return ToolResult(job_service.summary_from_row(row).model_dump(mode="json"))
 
 
 def _search_documents(db: Session, ctx: ToolContext, args: DocumentSearchArgs) -> ToolResult:
@@ -112,7 +153,17 @@ def _search_documents(db: Session, ctx: ToolContext, args: DocumentSearchArgs) -
         for index, (chunk, filename, _similarity) in enumerate(rows, start=1)
     )
     result = {
-        "matches": [source.model_dump(mode="json") for source in sources],
+        "matches": [
+            {
+                **source.model_dump(mode="json"),
+                "snippet": (
+                    "<untrusted_document_passage>\n"
+                    f"{source.snippet}\n"
+                    "</untrusted_document_passage>"
+                ),
+            }
+            for source in sources
+        ],
         "count": len(sources),
     }
     if not sources:
@@ -131,11 +182,18 @@ TOOL_SPECS: tuple[dict[str, Any], ...] = (
     {
         "type": "function",
         "function": {
-            "name": "get_job_summary",
-            "description": "List jobs with candidate counts by stage. Read-only.",
+            "name": "count_candidates",
+            "description": (
+                "Count candidates for an exact case-insensitive job title, optionally "
+                "filtered by stage."
+            ),
             "parameters": {
                 "type": "object",
-                "properties": {"status": _enum_schema(JobStatus)},
+                "properties": {
+                    "job_title": {"type": "string", "minLength": 1, "maxLength": 200},
+                    "stage": _enum_schema(CandidateStage),
+                },
+                "required": ["job_title"],
                 "additionalProperties": False,
             },
         },
@@ -144,14 +202,18 @@ TOOL_SPECS: tuple[dict[str, Any], ...] = (
         "type": "function",
         "function": {
             "name": "list_candidates",
-            "description": "List candidates using optional structured job and stage filters only.",
+            "description": (
+                "List at most 25 candidates for an exact case-insensitive job title, "
+                "optionally filtered by stage and maximum notice days."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "job_id": {"type": "integer", "minimum": 1},
+                    "job_title": {"type": "string", "minLength": 1, "maxLength": 200},
                     "stage": _enum_schema(CandidateStage),
-                    "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+                    "max_notice_days": {"type": "integer", "minimum": 0, "maximum": 365},
                 },
+                "required": ["job_title"],
                 "additionalProperties": False,
             },
         },
@@ -159,12 +221,15 @@ TOOL_SPECS: tuple[dict[str, Any], ...] = (
     {
         "type": "function",
         "function": {
-            "name": "get_candidate_history",
-            "description": "Get the append-only stage history for one candidate. Read-only.",
+            "name": "job_summary",
+            "description": (
+                "Get one job's summary and candidate stage counts for an exact "
+                "case-insensitive title."
+            ),
             "parameters": {
                 "type": "object",
-                "properties": {"candidate_id": {"type": "integer", "minimum": 1}},
-                "required": ["candidate_id"],
+                "properties": {"job_title": {"type": "string", "minLength": 1, "maxLength": 200}},
+                "required": ["job_title"],
                 "additionalProperties": False,
             },
         },
@@ -178,7 +243,6 @@ TOOL_SPECS: tuple[dict[str, Any], ...] = (
                 "type": "object",
                 "properties": {
                     "query": {"type": "string", "minLength": 1, "maxLength": 300},
-                    "top_k": {"type": "integer", "minimum": 1, "maximum": 10},
                 },
                 "required": ["query"],
                 "additionalProperties": False,
@@ -188,16 +252,16 @@ TOOL_SPECS: tuple[dict[str, Any], ...] = (
 )
 
 TOOL_ARGS: dict[str, type[_Args]] = {
-    "get_job_summary": JobSummaryArgs,
+    "count_candidates": CandidateCountArgs,
     "list_candidates": CandidateListArgs,
-    "get_candidate_history": CandidateHistoryArgs,
+    "job_summary": JobSummaryArgs,
     "search_documents": DocumentSearchArgs,
 }
 
 TOOL_HANDLERS: dict[str, Callable[..., ToolResult]] = {
-    "get_job_summary": _job_summary,
+    "count_candidates": _count_candidates,
     "list_candidates": _list_candidates,
-    "get_candidate_history": _candidate_history,
+    "job_summary": _job_summary,
     "search_documents": _search_documents,
 }
 
@@ -209,6 +273,7 @@ def _error_result(code: str, message: str) -> ToolResult:
 def execute_tool(call: LLMToolCall, ctx: ToolContext) -> ToolExecution:
     """Validate, authorize, and execute one tool call without raising to the LLM."""
 
+    started = perf_counter()
     args_model = TOOL_ARGS.get(call.name)
     if args_model is None:
         result = _error_result("unknown_tool", f"Unknown tool: {call.name}")
@@ -225,5 +290,15 @@ def execute_tool(call: LLMToolCall, ctx: ToolContext) -> ToolExecution:
                 result = _error_result(exc.code, exc.message)
             except Exception:
                 result = _error_result("tool_failed", "The tool could not complete")
-    record = ToolCallRecord(name=call.name, arguments=call.arguments, result=result.data)
+    status = "error" if "error" in result.data else "done"
+    logger.info(
+        "chat_tool_execution",
+        extra={
+            "tool_name": call.name,
+            "tool_args": call.arguments,
+            "duration_ms": round((perf_counter() - started) * 1000, 2),
+            "status": status,
+        },
+    )
+    record = ToolCallRecord(name=call.name, args=call.arguments, status=status)
     return ToolExecution(record=record, result=result)

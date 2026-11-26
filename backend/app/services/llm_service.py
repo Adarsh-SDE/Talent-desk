@@ -64,7 +64,20 @@ def _groq_client() -> Groq:
 
 @lru_cache(maxsize=1)
 def _gemini_client() -> genai.Client:
-    return genai.Client(api_key=settings.gemini_api_key)
+    return genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=gemini_types.HttpOptions(
+            timeout=int(settings.llm_timeout_seconds * 1000)
+        ),
+    )
+
+
+def _provider_error(exc: Exception, provider: str) -> LLMError:
+    if getattr(exc, "status_code", None) == 429 or type(exc).__name__ == "RateLimitError":
+        return LLMError("rate_limited", f"The {provider} service is rate limited")
+    if "timeout" in type(exc).__name__.lower() or isinstance(exc, TimeoutError):
+        return LLMError("llm_timeout", f"The {provider} request timed out")
+    return LLMError("llm_unavailable", f"The {provider} request failed")
 
 
 def _parse_arguments(raw: str) -> dict[str, Any]:
@@ -118,7 +131,7 @@ class GroqClient:
         try:
             return _groq_client().chat.completions.create(**kwargs)
         except Exception as exc:
-            raise LLMError("llm_unavailable", "The Groq request failed") from exc
+            raise _provider_error(exc, "Groq") from exc
 
     def complete(
         self, messages: Sequence[LLMMessage], tools: Sequence[dict[str, Any]]
@@ -138,7 +151,7 @@ class GroqClient:
         except LLMError:
             raise
         except Exception as exc:
-            raise LLMError("llm_unavailable", "Could not read the Groq response") from exc
+            raise _provider_error(exc, "Groq") from exc
 
     def stream(self, messages: Sequence[LLMMessage]) -> Iterator[str]:
         try:
@@ -149,7 +162,7 @@ class GroqClient:
         except LLMError:
             raise
         except Exception as exc:
-            raise LLMError("llm_unavailable", "Could not stream the Groq response") from exc
+            raise _provider_error(exc, "Groq") from exc
 
 
 def _gemini_tool_payload(content: str) -> dict[str, Any]:
@@ -249,7 +262,7 @@ class GeminiClient:
         except LLMError:
             raise
         except Exception as exc:
-            raise LLMError("llm_unavailable", "The Gemini request failed") from exc
+            raise _provider_error(exc, "Gemini") from exc
 
     def stream(self, messages: Sequence[LLMMessage]) -> Iterator[str]:
         system, contents = _gemini_contents(messages)
@@ -264,7 +277,7 @@ class GeminiClient:
         except LLMError:
             raise
         except Exception as exc:
-            raise LLMError("llm_unavailable", "Could not stream the Gemini response") from exc
+            raise _provider_error(exc, "Gemini") from exc
 
 
 def get_client() -> LLMClient:

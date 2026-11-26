@@ -19,9 +19,10 @@ Legend: **Done** = verified in code or running stack; **Todo** = missing; **Fix*
 - [x] Duplicate-email 409 response includes contract code and field detail.
 - [x] `GET /jobs/summary` contract with `items`, camel-case stage keys, `status` and `search` filters; grouped query includes all stages.
 - [x] `GET /candidates/{id}/history` nested `changed_by`, wrapped `items`, newest-first order.
-- [ ] Document endpoints and shapes: upload 202 `{id,status,filename}`, `uploaded_by`, and CRUD contract.
-- [ ] Single `POST /chat`, `stream` flag, specified SSE names/payloads/headers and JSON response shape (current separate `/chat` + `/chat/stream`, differing event shapes).
-- [ ] `backend/docs/api-contract.md` written and matched against live OpenAPI.
+- [x] Document endpoints and shapes: upload 202 `{id,status,filename}`, `uploaded_by`, and CRUD contract.
+- [x] Single `POST /chat`, `stream` flag, specified SSE names/payloads/headers and JSON response shape.
+- [x] `backend/docs/api-contract.md` written; OpenAPI response tested and live SSE entry confirmed by smoke check.
+- [x] Paginated job search is exposed on `GET /jobs` for the frontend list.
 
 ## Workstream A — Jobs and candidates
 
@@ -41,52 +42,54 @@ Legend: **Done** = verified in code or running stack; **Todo** = missing; **Fix*
 - [x] RQ retry/backoff configuration; worker runs with scheduler and depends on healthy Redis/database migration.
 - [x] Exact upload/document response contract and deletion/chunk cleanup evidence.
 - [x] Structured citations and explicit no-relevant-passages behavior.
-- [ ] Delimited untrusted retrieved passages and prompt-injection safeguards.
+- [x] Delimited untrusted retrieved passages and prompt-injection safeguards.
 - [x] RAG edge-case tests (page boundaries, threshold, failed ingestion).
 
 ## Workstream C — Agent and /chat
 
-- [ ] Exact four requested tools: `count_candidates`, `list_candidates`, `job_summary`, `search_documents`, job-title disambiguation, and 25-row cap (current tool names/arguments differ).
+- [x] Exact four requested tools: `count_candidates`, `list_candidates`, `job_summary`, `search_documents`, fuzzy suggestions with exact selection required, and 25-row cap.
 - [x] Pydantic argument validation, caller context and authorization in tool handlers, separate tools database URL.
-- [ ] Verify read-only database role has SELECT only, including no inherited write privileges.
-- [ ] System prompt policy and tool-only source constraints.
+- [x] Verify read-only database role has SELECT only, with no elevated role flags or memberships.
+- [x] System prompt policy, untrusted history/doc delimiters, and tool-only TalentDesk fact constraints.
 - [x] LLM client abstraction and direct Groq SDK function calling; env-configured provider/model/timeout.
-- [ ] Confirm current Groq model default and enforce request timeout/rate-limit mapping.
-- [ ] Structured tool-call logs with args and latency.
-- [ ] Exact streaming and non-streaming `/chat` contract.
+- [x] Verify Groq default `llama-3.3-70b-versatile`; enforce provider timeouts and map rate limits/timeouts to 429/504.
+- [x] Structured tool-call logs with args, duration, and status.
+- [x] Exact streaming and non-streaming `/chat` contract, including ordered tool/token/source/done events.
 
 ## Workstream D — Swagger / OpenAPI
 
 - [x] `/api/docs`, `/api/redoc`, `/api/openapi.json`, API title/description/version, demo credentials, OAuth2 password scheme, tags.
-- [ ] Consistent summaries, descriptions, response models, 401/403/404/409/422 docs and examples on every route.
-- [ ] Document SSE event names and shapes on `/chat`.
+- [x] Route summaries/descriptions, response models, role/error statuses, request examples and shared error schemas are included.
+- [x] Document SSE event names and shapes on `/chat`.
 
 ## Workstream E — Tests
 
 - [x] Baseline and expanded tests use real Postgres + pgvector; LLM mocked.
 - [x] Move-stage rollback/concurrency and append-only trigger.
-- [ ] All write-role routes parameterized (remaining Workstream E).
-- [ ] Search/filter/pagination/duplicate email/422 shape.
-- [ ] Tool authorization/validation/disambiguation/static read-only checks and DB write-denial.
-- [ ] RAG ingestion/retriever tests.
-- [ ] Contract-accurate SSE ordering/payloads and non-stream response.
+- [x] Recruiter/viewer authorization is covered for write routes.
+- [x] Search/filter/pagination/duplicate email/422 shape.
+- [x] Tool authorization/validation/title suggestions/static read-only checks and database write-denial.
+- [x] RAG chunking/retrieval, thresholds, status and cleanup tests.
+- [x] Contract-accurate SSE ordering/payloads and non-stream response.
 
 ## Workstream F — Seed, ops and docs
 
 - [x] Idempotent seed function, recruiter/viewer, 3 jobs, 15 candidates across stages and stage history.
 - [x] Compose services and Makefile operations exist; API health checks DB and Redis; request IDs/JSON logging exist.
-- [ ] Verify seed is idempotent and correct varied notice-day coverage.
-- [ ] Complete `.env.example` comments, README design/architecture/auth tradeoff/future-work sections.
-- [ ] Complete 10-question evaluation set and preserve blank actual-answer column.
+- [x] Verify seed is idempotent and notice-day data varies across the range.
+- [x] Complete `.env.example` comments, README architecture/security tradeoffs/future-work sections.
+- [x] Complete 10-question evaluation set and preserve blank `actual_answer` column.
+- [x] Align API and worker upload paths with their shared writable volume after live upload exposed an `.env` override mismatch.
 
 ## Definition of done
 
-- [ ] Full Compose stack healthy; Swagger flow, CRUD, move-stage, document-to-ready, and chat verified.
-- [ ] `pytest` and `ruff check` pass.
-- [ ] API contract document matches live OpenAPI.
-- [ ] Every checklist item above is done or clearly marked with an unverified limitation.
+- [x] Compose stack healthy; docs/login/list smoke passes; CRUD and move-stage covered in PostgreSQL tests; live upload reached ready and was deleted.
+- [x] Ruff and the full PostgreSQL pytest suite pass.
+- [x] API contract and SSE response match live OpenAPI.
+- [ ] A live Groq/Gemini chat call is not verified because a real provider key is not part of the test setup; mocked JSON/SSE flow passes.
 
 ## Workstream history
 
 - Workstream A: complete; Ruff clean and 34 PostgreSQL tests pass. Commit `16d9fed`.
-- Workstream B: complete; Ruff clean and 36 PostgreSQL tests pass. Commit pending.
+- Workstream B: complete; Ruff clean and 36 PostgreSQL tests pass. Commit `76b9ee1`.
+- Workstreams C–F: implementation and verification complete; 39 PostgreSQL tests pass, 10/10 deterministic evals pass, live Compose smoke and document ingestion pass. Commit pending.

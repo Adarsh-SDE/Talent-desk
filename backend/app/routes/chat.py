@@ -1,7 +1,7 @@
 import json
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.core.deps import get_current_user
 from app.db.models.user import User
@@ -14,7 +14,9 @@ router = APIRouter(prefix="/chat", tags=["Chat"])
 ERRORS = {
     401: {"model": ErrorEnvelope, "description": "Missing or invalid token"},
     422: {"model": ErrorEnvelope, "description": "Invalid request"},
+    429: {"model": ErrorEnvelope, "description": "LLM provider rate limit reached"},
     502: {"model": ErrorEnvelope, "description": "LLM provider unavailable"},
+    504: {"model": ErrorEnvelope, "description": "LLM provider timed out"},
 }
 
 
@@ -30,27 +32,45 @@ def _sse_frame(frame: StreamFrame) -> str:
 @router.post(
     "",
     response_model=ChatResponse,
-    summary="Ask the recruitment assistant",
-    description="Uses typed read-only tools over jobs, candidates, history, and documents.",
-    responses=ERRORS,
-)
-def ask(payload: ChatRequest, user: User = Depends(get_current_user)) -> ChatResponse:
-    return chat_service.chat(payload, _context(user))
-
-
-@router.post(
-    "/stream",
     response_class=StreamingResponse,
-    summary="Ask the assistant with server-sent events",
-    description="Streams token, tool, done, and error events as text/event-stream frames.",
+    summary="Ask the recruitment assistant",
+    description=(
+        "Set stream=true for token, tool_call, sources, done, and error SSE events; "
+        "stream=false returns JSON."
+    ),
+    openapi_extra={
+        "responses": {
+            "200": {
+                "description": "JSON when stream=false; server-sent events when stream=true.",
+                "content": {
+                    "application/json": {"schema": ChatResponse.model_json_schema()},
+                    "text/event-stream": {
+                        "schema": {"type": "string"},
+                        "example": (
+                            "event: token\\ndata: {\\\"text\\\":\\\"Answer\\\"}\\n\\n"
+                            "event: done\\ndata: {}\\n\\n"
+                        ),
+                    },
+                },
+            }
+        }
+    },
     responses=ERRORS,
 )
-def ask_stream(
+def ask(
     payload: ChatRequest, user: User = Depends(get_current_user)
-) -> StreamingResponse:
+) -> ChatResponse | StreamingResponse:
+    context = _context(user)
+    if not payload.stream:
+        result = chat_service.chat(payload, context)
+        return JSONResponse(result.model_dump(mode="json"))
     frames = chat_service.stream_chat(payload, _context(user))
     return StreamingResponse(
         (_sse_frame(frame) for frame in frames),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
     )
