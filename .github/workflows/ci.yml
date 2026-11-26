@@ -68,6 +68,7 @@ jobs:
         run: psql -h localhost -U talentdesk -d talentdesk -c "CREATE ROLE talentdesk_ro LOGIN PASSWORD 'ro_password'"
       - name: Lint and test against PostgreSQL + pgvector
         env:
+          PYTHONPATH: ${{ github.workspace }}/backend
           DATABASE_URL: postgresql+psycopg://talentdesk:talentdesk@localhost:5432/talentdesk_test
           TOOLS_DATABASE_URL: postgresql+psycopg://talentdesk_ro:ro_password@localhost:5432/talentdesk_test
           TEST_DATABASE_URL: postgresql+psycopg://talentdesk:talentdesk@localhost:5432/talentdesk_test
@@ -77,7 +78,7 @@ jobs:
           GROQ_API_KEY: ""
         run: |
           ruff check app tests alembic
-          pytest
+          python -m pytest
 
   frontend:
     runs-on: ubuntu-latest

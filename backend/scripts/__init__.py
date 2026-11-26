@@ -1,1 +1,1 @@
-"""Utility scripts for local checks, bootstrapping, and evaluations."""
+"""Development and maintenance scripts for the TalentDesk backend."""
