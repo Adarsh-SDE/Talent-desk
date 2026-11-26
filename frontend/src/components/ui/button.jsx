@@ -1,20 +1,12 @@
 import { Slot } from "@radix-ui/react-slot";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
-  asChild?: boolean;
-  children: ReactNode;
-};
-
 export function Button({
   className,
   variant = "primary",
   asChild = false,
   children,
   ...props
-}: ButtonProps) {
+}) {
   const Component = asChild ? Slot : "button";
   return (
     <Component

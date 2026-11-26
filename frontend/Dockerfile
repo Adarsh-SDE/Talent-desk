@@ -1,7 +1,7 @@
 FROM node:lts-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json .npmrc ./
-RUN npm ci
+COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps
 COPY . .
 ARG VITE_SHOW_DEMO_HINT=false
 ARG VITE_MAX_UPLOAD_MB=20

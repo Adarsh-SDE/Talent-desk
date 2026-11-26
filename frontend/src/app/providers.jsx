@@ -1,9 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { DataRouter } from "react-router";
 import { RouterProvider as DataRouterProvider } from "react-router/dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/features/auth/auth-provider";
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -19,11 +17,10 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-export function AppProviders({ router }: { router: DataRouter }) {
+export function AppProviders({ router }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
+      <AuthProvider router={router}>
         <DataRouterProvider router={router} />
         <Toaster position="top-right" richColors closeButton />
       </AuthProvider>

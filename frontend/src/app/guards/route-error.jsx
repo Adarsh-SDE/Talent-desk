@@ -1,7 +1,6 @@
 import { isRouteErrorResponse, Link, useRouteError } from "react-router";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
 export function RouteErrorPage() {
   const error = useRouteError();
   const message = isRouteErrorResponse(error)

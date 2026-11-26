@@ -4,11 +4,9 @@ import {
   Clock3,
   UsersRound,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import { Can } from "@/app/guards/require-auth";
 import { Button } from "@/components/ui/button";
-
-export function WorkspaceHome({ title = "Good morning" }: { title?: string }) {
+export function WorkspaceHome({ title = "Good morning" }) {
   const isJobs = title === "Good morning";
   return (
     <div className="animate-in fade-in duration-500">
@@ -84,18 +82,7 @@ export function WorkspaceHome({ title = "Good morning" }: { title?: string }) {
     </div>
   );
 }
-
-function Metric({
-  icon,
-  label,
-  value,
-  note,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-  note: string;
-}) {
+function Metric({ icon, label, value, note }) {
   return (
     <article className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_12px_36px_-30px_rgba(26,48,38,0.2)]">
       <div className="flex items-center justify-between">

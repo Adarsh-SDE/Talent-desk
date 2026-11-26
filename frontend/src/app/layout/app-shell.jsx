@@ -8,7 +8,6 @@ import {
 import { NavLink, Outlet } from "react-router";
 import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
-
 export function AppShell() {
   const { user, logout } = useAuth();
   return (

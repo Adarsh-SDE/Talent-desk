@@ -15,38 +15,31 @@ import { useAuth } from "@/app/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DEMO_ACCOUNTS } from "@/lib/constants";
-
 const loginSchema = z.object({
   email: z.email("Enter a valid email address."),
   password: z.string().min(1, "Enter your password."),
 });
-type LoginValues = z.infer<typeof loginSchema>;
-
-type LoginLocationState = { from?: { pathname?: string } };
-
 export function LoginPage() {
   const { user, isReady, login } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState(null);
   const showDemo = import.meta.env.VITE_SHOW_DEMO_HINT === "true";
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginValues>({
+  } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
-
   if (isReady && user) return <Navigate to="/jobs" replace />;
-
   const onSubmit = handleSubmit(async ({ email, password }) => {
     setServerError(null);
     try {
       await login(email.trim(), password);
-      const state = location.state as LoginLocationState | null;
+      const state = location.state;
       await navigate(state?.from?.pathname ?? "/jobs", { replace: true });
     } catch (error) {
       setServerError(
@@ -61,7 +54,6 @@ export function LoginPage() {
       );
     }
   });
-
   return (
     <main className="relative grid min-h-svh overflow-hidden bg-[#f7f8f5] text-[#17231f] lg:grid-cols-[1.08fr_0.92fr]">
       <div className="pointer-events-none absolute -top-48 -left-40 size-[34rem] rounded-full bg-[#dceee3] opacity-70 blur-3xl" />
@@ -237,8 +229,7 @@ export function LoginPage() {
     </main>
   );
 }
-
-function Brand({ light = false }: { light?: boolean }) {
+function Brand({ light = false }) {
   return (
     <Link
       to="/login"

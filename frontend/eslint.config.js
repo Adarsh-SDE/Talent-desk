@@ -1,18 +1,22 @@
 import js from "@eslint/js";
+import prettier from "eslint-config-prettier";
 import globals from "globals";
-import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
 
-export default tseslint.config(
-  { ignores: ["dist", "coverage", "src/api/schema.d.ts"] },
+export default [
+  { ignores: ["dist", "coverage", "node_modules"] },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
   {
-    files: ["**/*.{js,mjs}"],
-    languageOptions: { globals: { ...globals.node } },
+    files: ["**/*.{js,jsx,mjs}"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: { ...globals.browser, ...globals.node },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
   },
-  {
-    files: ["**/*.{ts,tsx}"],
-    languageOptions: { globals: { ...globals.browser, ...globals.node } },
-    rules: { "@typescript-eslint/no-explicit-any": "error" },
-  },
-);
+  reactHooks.configs.flat.recommended,
+  reactRefresh.configs.recommended,
+  prettier,
+];
